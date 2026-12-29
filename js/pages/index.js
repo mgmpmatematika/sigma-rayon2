@@ -189,6 +189,8 @@
         ? c.getTimeGreetingWIB(nowParts)
         : 'Selamat Datang';
       greetEl.textContent = greeting + ' !';
+      var hero = greetEl.closest('.card-hero');
+      if (hero) hero.setAttribute('data-waktu', (greeting.split(' ')[1] || '').toLowerCase());
     }
     if (dateEl) {
       dateEl.textContent = c.formatTanggalWIB(nowParts.dateStr, { withDay: true }) + ' • ' + nowParts.timeStr.slice(0, 5) + ' WIB';
