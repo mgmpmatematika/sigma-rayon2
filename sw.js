@@ -3,7 +3,7 @@
  * Sinkronisasi Versi: APP_VERSION === APP_CLIENT_VERSION (js/core.js)
  * ========================================================================== */
 
-const APP_VERSION = '5.0.3';
+const APP_VERSION = '5.0.4';
 const CACHE_PREFIX = 'sigma-r2-v';
 const CACHE_VERSION = CACHE_PREFIX + APP_VERSION;
 
