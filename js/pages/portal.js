@@ -556,8 +556,8 @@
     if (d.settings || d.pengaturan) {
       state.settings = Object.assign({}, state.settings, normalizeSettingsMap(d.settings || d.pengaturan));
     }
-    if (d.guruProfile || d.profile || d.user) {
-      state.guruProfile = Object.assign({}, state.guruProfile || {}, d.guruProfile || d.profile || d.user);
+    if (d.me || d.guruProfile || d.profile || d.user) {
+      state.guruProfile = Object.assign({}, state.guruProfile || {}, d.me || d.guruProfile || d.profile || d.user);
     }
     if (Array.isArray(d.pesan) || Array.isArray(d.pesanList)) {
       state.pesanList = d.pesan || d.pesanList || [];
@@ -663,7 +663,7 @@
           kodePortal: kode,
           kodeUnik: kode,
           includeBootstrap: true
-        }, { scope: 'public', timeoutMs: 35000, noRetry: true }).then(function (res) {
+        }, { scope: SCOPE, token: '', timeoutMs: 35000, noRetry: true }).then(function (res) {
           if (!res || !res.ok || !res.data) {
             var msg = (res && res.error && res.error.message) || 'Kode Unik Portal tidak sesuai atau akses belum memenuhi syarat kas.';
             c.showToast(msg, 'error', 4600);
@@ -672,17 +672,23 @@
 
           var d = res.data;
           var token = d.token || d.sessionToken || '';
-          var userObj = d.user || d.guruProfile || {
-            idGuru: d.uid || idGuru,
-            namaGelar: d.namaGelar || 'Guru SIGMA R-2'
+          var actor = d.actor || {};
+          var userObj = {
+            idGuru: actor.idGuru || idGuru,
+            namaGelar: actor.namaGelar || 'Guru SIGMA R-2',
+            jenisKelamin: actor.jenisKelamin || '',
+            jabatan: actor.jabatan || ''
           };
 
           var sess = {
             token: token,
-            uid: d.uid || userObj.idGuru || userObj.ID_Guru || idGuru,
+            uid: userObj.idGuru,
             scope: SCOPE,
+            namaGelar: userObj.namaGelar,
+            jenisKelamin: userObj.jenisKelamin,
+            jabatan: userObj.jabatan,
             user: userObj,
-            exp: d.exp || 0
+            expiresAt: d.expiresAtMs
           };
 
           c.setSession(SCOPE, sess);
@@ -1457,10 +1463,7 @@
     }).join('');
     printArea.innerHTML =
       '<div style="font-family:Arial,sans-serif;color:#000;padding:12px;">' +
-        '<div style="text-align:center;border-bottom:3px double #000;padding-bottom:8px;margin-bottom:14px;">' +
-          '<div style="font-weight:700;font-size:13pt;">' + c.escapeHtml(getSetting('kopBaris1', 'MGMP MATEMATIKA RAYON 2 KABUPATEN PANDEGLANG')) + '</div>' +
-          '<div style="font-size:11pt;">' + c.escapeHtml(getSetting('kopBaris2', 'SIGMA R-2 — SISTEM INTEGRASI GURU MATEMATIKA')) + '</div>' +
-        '</div>' +
+        global.AppExportDoc.buildKopHtml(state.pengaturan, state.protectedAssets) +
         '<h2 style="text-align:center;font-size:12pt;font-weight:700;margin:0 0 12px 0;">' + c.escapeHtml(docPayload.title) + '</h2>' +
         '<table style="width:100%;margin-bottom:12px;font-size:11pt;">' +
           '<tr><td style="width:180px;">Nama Guru</td><td>: ' + c.escapeHtml(guruName) + '</td></tr>' +
@@ -1474,6 +1477,7 @@
           }).join('') + '</tr></thead>' +
           '<tbody>' + rowsHtml + '</tbody>' +
         '</table>' +
+        global.AppExportDoc.buildTtdHtml('ketua_sekretaris', state.pengaturan, state.protectedAssets) +
       '</div>';
     global.print();
   }
@@ -1498,7 +1502,7 @@
       wasIdleLocked = true;
     }
     state.session = existingSess;
-    if (existingSess && existingSess.user) state.guruProfile = existingSess.user;
+    if (existingSess) state.guruProfile = existingSess.user || { idGuru: existingSess.uid, namaGelar: existingSess.namaGelar, jenisKelamin: existingSess.jenisKelamin, jabatan: existingSess.jabatan };
 
     if (typeof c.onIdleLock === 'function') {
       c.onIdleLock(function (lockedScope) {
