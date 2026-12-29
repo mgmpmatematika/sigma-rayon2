@@ -1353,3 +1353,189 @@ a {
 }
 /* Bukti nota belum didukung server (tab Transaksi_Kas tidak punya kolom berkas) */
 label[for="trx-bukti"], #trx-bukti, #trx-bukti-hint { display: none !important; }
+
+/* ==========================================================================
+ * BERANDA v3 — satu layar penuh tanpa gulir, Portal paling dominan
+ * Sengaja memakai selektor ID agar tetap rapi walau Tailwind gagal dimuat.
+ * ========================================================================== */
+.home-viewport, .home-viewport *, .home-viewport *::before, .home-viewport *::after { box-sizing: border-box; }
+.home-viewport h1, .home-viewport h2, .home-viewport p { margin: 0; }
+.home-viewport a { color: inherit; text-decoration: none; }
+
+#app-header.app-header {
+  background: rgba(255, 255, 255, 0.72);
+  -webkit-backdrop-filter: saturate(180%) blur(14px);
+  backdrop-filter: saturate(180%) blur(14px);
+}
+
+#app-shell.home-viewport { height: 100vh; height: 100dvh; min-height: 0; max-height: none; overflow: hidden; }
+#app-shell.home-viewport > div { display: flex; flex-direction: column; flex: 1 1 0; min-width: 0; min-height: 0; height: 100%; }
+#app-shell.home-viewport #app-header { flex: none; }
+
+/* overflow-y:auto hanya cadangan untuk layar sangat kecil agar isi tidak terpotong */
+#app-shell.home-viewport #app-main {
+  flex: 1 1 0; display: flex; flex-direction: column; gap: clamp(8px, 1.4vh, 18px);
+  width: 100%; max-width: 1400px; min-height: 0; margin: 0 auto; overflow-x: hidden; overflow-y: auto;
+  padding: clamp(8px, 1.4vh, 18px) clamp(10px, 2.4vw, 24px);
+  padding-bottom: calc(72px + env(safe-area-inset-bottom));
+}
+#app-shell.home-viewport #home-system-banners { flex: none; }
+#app-shell.home-viewport #home-system-banners:empty { display: none; }
+
+/* ---------- Hero ---------- */
+#app-main > section.card-hero {
+  flex: 0 0 auto; display: flex; align-items: center; position: relative; overflow: hidden;
+  padding: clamp(12px, 2vh, 28px); border: 0; border-radius: 24px; color: #fff;
+  background: linear-gradient(135deg, #0F172A 0%, #1E1B4B 45%, #1E3A8A 100%);
+  box-shadow: 0 10px 28px rgba(15, 23, 42, 0.22);
+}
+#app-main .card-hero > div {
+  width: 100%; display: grid; align-items: center; gap: clamp(12px, 3vw, 28px);
+  grid-template-columns: clamp(72px, 14vh, 210px) minmax(0, 1fr);
+}
+#app-main .card-hero > div > div:first-child {
+  width: 100%; height: auto; aspect-ratio: 1; padding: 6px; border-radius: 20px;
+  background: rgba(255, 255, 255, 0.12); border: 1px solid rgba(255, 255, 255, 0.2);
+  display: flex; align-items: center; justify-content: center;
+}
+#app-main #home-maskot-img { width: 100%; height: 100%; object-fit: contain; }
+#app-main .card-hero > div > div:last-child { display: flex; flex-direction: column; gap: clamp(8px, 1.4vh, 16px); min-width: 0; }
+#app-main #home-greeting-text {
+  font-size: clamp(1.02rem, 2.6vmin + 0.45rem, 2rem); font-weight: 800; line-height: 1.22;
+  white-space: normal; letter-spacing: -0.01em; color: #fff;
+}
+#app-main #home-date-wib { margin-top: 4px; font-size: clamp(0.72rem, 1vmin + 0.4rem, 1rem); font-weight: 500; color: #C7D2FE; }
+#app-main #home-kegiatan-trigger {
+  -webkit-appearance: none; appearance: none; cursor: pointer; font: inherit; color: #fff; text-align: left;
+  width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  padding: clamp(8px, 1.3vh, 16px) 14px; border-radius: 16px;
+  background: rgba(255, 255, 255, 0.1); border: 1px solid rgba(255, 255, 255, 0.2);
+}
+#app-main #home-kegiatan-trigger > div { flex: 1; min-width: 0; }
+#app-main #home-kegiatan-trigger > div > div:first-child {
+  display: flex; align-items: center; gap: 6px; margin-bottom: 2px;
+  font-size: 0.66rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: #A5B4FC;
+}
+#app-main #home-kegiatan-dot { width: 8px; height: 8px; border-radius: 50%; background: #FCD34D; }
+#app-main #home-kegiatan-title { font-size: clamp(0.8rem, 1vmin + 0.45rem, 1.05rem); font-weight: 700; line-height: 1.35; color: #fff; }
+#app-main #home-kegiatan-trigger > span { flex: none; display: flex; }
+
+/* ---------- Menu bento: meregang mengisi sisa layar ---------- */
+#app-main > section:last-of-type { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; gap: 6px; }
+#app-main #home-menu-grid {
+  flex: 1 1 0; min-height: 0; display: grid; gap: clamp(8px, 1.4vh, 18px);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-rows: minmax(0, 1.25fr) repeat(2, minmax(0, 1fr));
+}
+#home-menu-grid > a {
+  position: relative; overflow: hidden; display: flex; flex-direction: column; justify-content: space-between;
+  gap: 6px; min-width: 0; min-height: 0; padding: clamp(8px, 1.5vh, 26px);
+  border: 1px solid #DBEAFE; border-radius: 24px; background: linear-gradient(150deg, #FFFFFF 40%, #EFF6FF);
+  box-shadow: 0 4px 16px rgba(30, 58, 138, 0.07); transition: transform .15s ease;
+}
+#home-menu-grid > a:active { transform: scale(0.98); }
+#home-menu-grid > a:focus-visible { outline: 3px solid #2563EB; outline-offset: 2px; }
+#home-menu-grid [id^="menu-badge-"] { display: none; }
+#home-menu-grid h1, #home-menu-grid h2 {
+  font-size: clamp(0.86rem, 1.5vmin + 0.45rem, 1.4rem); font-weight: 800; line-height: 1.25; color: #0F172A; overflow-wrap: break-word;
+}
+#home-menu-grid p {
+  display: block; margin-top: 3px; font-size: clamp(0.7rem, 0.9vmin + 0.42rem, 1rem);
+  line-height: 1.35; color: #64748B; overflow-wrap: break-word;
+}
+#home-menu-grid [id^="menu-icon-"] {
+  width: clamp(32px, 4.8vh, 76px); height: clamp(32px, 4.8vh, 76px); flex: none; border-radius: 30%; color: #fff;
+  display: flex; align-items: center; justify-content: center; box-shadow: 0 8px 16px rgba(30, 58, 138, 0.18);
+}
+#home-menu-grid [id^="menu-icon-"] svg { width: 52%; height: 52%; }
+#home-menu-grid #menu-icon-sekretaris { background: linear-gradient(135deg, #818CF8, #4F46E5); }
+#home-menu-grid #menu-icon-bendahara  { background: linear-gradient(135deg, #2DD4BF, #0F766E); }
+#home-menu-grid #menu-icon-pustaka    { background: linear-gradient(135deg, #60A5FA, #2563EB); }
+#home-menu-grid #menu-icon-kehadiran  { background: linear-gradient(135deg, #38BDF8, #0369A1); }
+
+/* ---------- Portal: paling dominan ---------- */
+#home-menu-grid > #menu-card-portal {
+  grid-column: 1 / -1; justify-content: center; border: 0; color: #fff;
+  background: linear-gradient(135deg, #3B82F6 0%, #2563EB 45%, #4338CA 100%);
+  box-shadow: 0 14px 32px rgba(37, 99, 235, 0.38);
+}
+#menu-card-portal::before, #menu-card-portal::after {
+  content: ""; position: absolute; border-radius: 50%; background: rgba(255, 255, 255, 0.1); pointer-events: none;
+}
+#menu-card-portal::before { width: 60%; aspect-ratio: 1; right: -18%; top: -55%; }
+#menu-card-portal::after  { width: 30%; aspect-ratio: 1; right: 16%; bottom: -30%; }
+#home-menu-grid #menu-card-portal > div { position: relative; z-index: 1; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+#home-menu-grid #menu-card-portal > div > div { display: flex; align-items: center; gap: clamp(12px, 3vw, 26px); min-width: 0; }
+#home-menu-grid #menu-card-portal h1 { font-size: clamp(1.25rem, 3vmin + 0.55rem, 2.3rem); color: #fff; }
+#home-menu-grid #menu-card-portal p { font-size: clamp(0.8rem, 1.2vmin + 0.45rem, 1.15rem); color: #DBEAFE; }
+#home-menu-grid #menu-icon-portal {
+  width: clamp(54px, 10vh, 112px); height: clamp(54px, 10vh, 112px);
+  background: #fff; color: #1D4ED8;
+}
+#home-menu-grid #menu-card-portal > div > span {
+  flex: none; display: flex; align-items: center; justify-content: center; width: 40px; height: 40px;
+  border-radius: 50%; background: rgba(255, 255, 255, 0.2); color: #fff;
+}
+
+#app-main #home-version-mobile { flex: none; font-size: 0.66rem; text-align: center; color: #94A3B8; }
+
+@media (min-width: 1024px) {
+  #app-shell.home-viewport #app-main { padding-bottom: clamp(8px, 1.4vh, 18px); }
+  #app-main #home-version-mobile { display: none; }
+}
+
+/* Layar mendatar: hero di kiri, menu di kanan */
+@media (orientation: landscape) {
+  #app-shell.home-viewport #app-main {
+    display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); grid-template-rows: auto minmax(0, 1fr);
+  }
+  #app-shell.home-viewport #home-system-banners { grid-column: 1 / -1; }
+  #app-main > section.card-hero { grid-column: 1; grid-row: 2; }
+  #app-main > section:last-of-type { grid-column: 2; grid-row: 2; min-height: 0; }
+  #app-main .card-hero > div { grid-template-columns: minmax(0, 1fr); justify-items: center; text-align: center; }
+  #app-main .card-hero > div > div:first-child { width: clamp(80px, 32vh, 260px); }
+  #app-main .card-hero > div > div:last-child { width: 100%; }
+}
+
+/* HP mendatar (layar pendek): padatkan */
+@media (orientation: landscape) and (max-height: 520px) {
+  #app-shell.home-viewport #app-main { gap: 8px; padding-top: 8px; }
+  #app-main > section.card-hero { padding: 8px; }
+  #app-main .card-hero > div { gap: 6px; }
+  #app-main .card-hero > div > div:first-child { display: none; }
+  #home-menu-grid > a { padding: 6px 10px; border-radius: 16px; flex-direction: row; align-items: center; justify-content: flex-start; }
+  #home-menu-grid p, #app-main #home-version-mobile { display: none; }
+  #home-menu-grid [id^="menu-icon-"] { width: 30px; height: 30px; }
+  #home-menu-grid #menu-icon-portal { width: 38px; height: 38px; }
+}
+
+/* HP kecil dan pendek */
+@media (orientation: portrait) and (max-height: 760px) {
+  #home-menu-grid > a { padding: 9px 10px; border-radius: 18px; }
+  #home-menu-grid > a:not(#menu-card-portal) { gap: 3px; justify-content: center; }
+  #app-main > section.card-hero { padding: 10px 12px; }
+  #app-main .card-hero > div { grid-template-columns: 68px minmax(0, 1fr); }
+  #app-main #home-kegiatan-trigger > div > div:first-child { display: none; }
+  #home-menu-grid [id^="menu-icon-"] { width: 30px; height: 30px; }
+  #home-menu-grid #menu-icon-portal { width: 46px; height: 46px; }
+  #home-menu-grid p { font-size: 0.66rem; line-height: 1.25; margin-top: 1px; }
+  #app-main #home-version-mobile { display: none; }
+}
+
+/* HP: ikon sejajar judul agar keterangan tidak terpotong */
+@media (orientation: portrait) and (max-height: 760px), (orientation: portrait) and (max-width: 480px) {
+  #home-menu-grid > a:not(#menu-card-portal) {
+    display: grid; grid-template-columns: 30px minmax(0, 1fr); align-content: center; align-items: center; gap: 5px 7px;
+  }
+  #home-menu-grid > a:not(#menu-card-portal) > div:last-child { display: contents; }
+  #home-menu-grid > a:not(#menu-card-portal) h2 { grid-column: 2; grid-row: 1; font-size: 0.78rem; }
+  #home-menu-grid > a:not(#menu-card-portal) p { grid-column: 1 / -1; grid-row: 2; }
+}
+
+/* Layar sangat pendek: cukup judul */
+@media (orientation: portrait) and (max-height: 600px) {
+  #home-menu-grid > a:not(#menu-card-portal) p { display: none; }
+}
+@media (orientation: portrait) and (max-height: 760px), (orientation: portrait) and (max-width: 480px) {
+  #home-menu-grid > a:not(#menu-card-portal) [id^="menu-icon-"] { width: 30px; height: 30px; }
+}
