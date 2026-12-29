@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#FFFFFF">
+  <meta name="description" content="Pengaturan Terpusat SIGMA R-2 — Akses & Keamanan, Kegiatan & GPS, Identitas Cetak & TTD, serta Log Aktivitas">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="SIGMA R-2">
+  <title>Pengaturan — SIGMA R-2</title>
+
+  <link rel="manifest" href="./manifest.json">
+  <link rel="icon" type="image/png" sizes="192x192" href="./assets/icons/icon-192.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="./assets/icons/apple-touch-icon.png">
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" crossorigin="anonymous">
+
+  <script src="https://cdn.tailwindcss.com" crossorigin="anonymous"></script>
+  <link rel="stylesheet" href="./css/app.css">
+</head>
+<body class="bg-[#F4F7FE] text-slate-900 font-sans antialiased" data-page="pengaturan">
+  <!-- Global DOM Shell (9 IDs Baku — #app-shell.no-print) -->
+  <div id="app-shell" class="app-shell no-print">
+    <aside id="app-sidebar" class="app-sidebar" aria-label="Navigasi Pengaturan Desktop"></aside>
+
+    <div class="flex flex-col flex-1 min-w-0">
+      <header id="app-header" class="app-header"></header>
+
+      <main id="app-main" class="flex-1 min-w-0 w-full max-w-6xl mx-auto px-3 sm:px-5 lg:px-6 pt-3 sm:pt-5 pb-[calc(88px+env(safe-area-inset-bottom))] lg:pb-8">
+        <div class="card-soft rounded-3xl bg-white border border-slate-200/80 p-6 text-center shadow-sm">
+          <div class="inline-flex items-center justify-center w-11 h-11 rounded-2xl bg-blue-50 text-blue-600 mb-3 animate-pulse" aria-hidden="true">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="3"/>
+              <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+            </svg>
+          </div>
+          <p class="text-sm font-bold text-slate-800">Menyiapkan Panel Pengaturan Ketua...</p>
+          <p class="text-xs text-slate-500 mt-1">Memeriksa sesi keamanan dan koneksi server SIGMA R-2.</p>
+        </div>
+        <noscript>
+          <div class="system-banner system-banner-rose mt-3">
+            JavaScript wajib diaktifkan di browser Anda untuk menggunakan aplikasi SIGMA R-2.
+          </div>
+        </noscript>
+      </main>
+    </div>
+
+    <nav id="app-bottom-nav" class="bottom-nav" aria-label="Navigasi Pengaturan Mobile"></nav>
+  </div>
+
+  <!-- Wadah Global Modal, Toast, Splash & Cetak Resmi (Tanpa Tailwind .hidden pada #print-area) -->
+  <div id="modal-root"></div>
+  <div id="toast-root" class="z-toast" aria-live="polite"></div>
+  <div id="splash-root" class="z-splash"></div>
+  <div id="print-area" class="print-only" aria-hidden="true"></div>
+
+  <!-- Modul Inti & Pengendali Pengaturan (0% path diawali '/') -->
+  <script defer src="./js/core.js"></script>
+  <script defer src="./js/layout.js"></script>
+  <script defer src="./js/pages/pengaturan.js"></script>
+</body>
+</html>

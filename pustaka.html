@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="description" content="Ruang Pustaka SIGMA R-2 — Pengelolaan Perangkat Ajar, Bank Soal, dan Upload Dokumen MGMP Matematika Rayon 2.">
+  <meta name="theme-color" content="#FFFFFF">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="SIGMA R-2">
+  <title>Ruang Pustaka — SIGMA R-2</title>
+
+  <link rel="manifest" href="./manifest.json">
+  <link rel="icon" type="image/png" sizes="192x192" href="./assets/icons/icon-192.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="./assets/icons/apple-touch-icon.png">
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" crossorigin="anonymous">
+
+  <script src="https://cdn.tailwindcss.com" crossorigin="anonymous"></script>
+  <link rel="stylesheet" href="./css/app.css">
+</head>
+<body data-page="pustaka" data-scope="pustaka" class="bg-[#F4F7FE] text-slate-900 font-sans antialiased">
+  <div id="app-shell" class="app-shell no-print">
+    <header id="app-header" class="app-header" role="banner"></header>
+    <aside id="app-sidebar" class="app-sidebar" aria-label="Navigasi Ruang Pustaka"></aside>
+    <main id="app-main" class="app-main" role="main">
+      <noscript>
+        <div class="card-soft" style="max-width:480px;margin:2rem auto;padding:1.5rem;text-align:center;">
+          <h1 style="font-size:1rem;font-weight:800;margin-bottom:0.5rem;">JavaScript Diperlukan</h1>
+          <p style="font-size:0.875rem;color:#475569;">Aktifkan JavaScript pada peramban Anda untuk menggunakan Ruang Pustaka SIGMA R-2.</p>
+        </div>
+      </noscript>
+    </main>
+    <nav id="app-bottom-nav" class="bottom-nav" aria-label="Navigasi Bawah Ruang Pustaka"></nav>
+  </div>
+
+  <div id="modal-root" class="no-print"></div>
+  <div id="toast-root" class="z-toast no-print" aria-live="polite" aria-atomic="true"></div>
+  <div id="splash-root" class="z-splash no-print" aria-hidden="true"></div>
+  <section id="print-area" class="print-only" aria-hidden="true"></section>
+
+  <script src="./js/core.js" defer></script>
+  <script src="./js/layout.js" defer></script>
+  <script src="./js/pages/pustaka.js" defer></script>
+</body>
+</html>

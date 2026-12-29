@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#FFFFFF">
+  <meta name="description" content="SIGMA R-2 — Sistem Integrasi Guru Matematika Rayon 2 Kabupaten Pandeglang">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="SIGMA R-2">
+  <title>Beranda — SIGMA R-2</title>
+
+  <link rel="manifest" href="./manifest.json">
+  <link rel="icon" type="image/png" sizes="192x192" href="./assets/icons/icon-192.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="./assets/icons/apple-touch-icon.png">
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" crossorigin="anonymous">
+
+  <script src="https://cdn.tailwindcss.com" crossorigin="anonymous"></script>
+  <link rel="stylesheet" href="./css/app.css">
+</head>
+<body class="bg-[#F4F7FE] text-slate-900 font-sans antialiased">
+  <!-- Global DOM Shell (9 IDs Baku) -->
+  <div id="app-shell" class="app-shell home-viewport no-print">
+    <aside id="app-sidebar" class="app-sidebar" aria-label="Navigasi Utama Desktop"></aside>
+
+    <div class="flex flex-col flex-1 min-w-0 min-h-0">
+      <header id="app-header" class="app-header"></header>
+
+      <main id="app-main" class="flex-1 min-h-0 flex flex-col max-w-6xl w-full mx-auto px-3 sm:px-5 lg:px-6 pt-2.5 sm:pt-3.5 pb-[calc(84px+env(safe-area-inset-bottom))] lg:pb-5 gap-2.5 sm:gap-3.5">
+        <!-- Area Banner Sistem (In-App Browser / Setup GAS / Pembaruan SW) -->
+        <div id="home-system-banners" class="flex flex-col gap-2 shrink-0"></div>
+
+        <!-- 1. Hero Card Paling Dominan: Maskot (Kiri) + Ucapan WIB & Info Kegiatan Judul-Only (Kanan) -->
+        <section aria-label="Ucapan Selamat dan Info Kegiatan" class="card-hero rounded-3xl bg-gradient-to-br from-blue-600 via-blue-700 to-indigo-800 text-white p-3.5 sm:p-5 shadow-lg shrink-0 relative overflow-hidden">
+          <div class="grid grid-cols-[84px_1fr] sm:grid-cols-[118px_1fr] lg:grid-cols-[140px_1fr] items-center gap-3 sm:gap-5 relative z-10">
+            <!-- Kolom Kiri: Maskot SIGMA R-2 -->
+            <div class="w-[84px] h-[84px] sm:w-[118px] sm:h-[118px] lg:w-[136px] lg:h-[136px] rounded-2xl bg-white/15 border border-white/25 backdrop-blur-sm flex items-center justify-center p-1.5 sm:p-2 shrink-0">
+              <img id="home-maskot-img" alt="Maskot SIGMA R-2" class="w-full h-full object-contain drop-shadow-md">
+            </div>
+
+            <!-- Kolom Kanan: Ucapan Selamat WIB, Tanggal WIB & Kartu Info Kegiatan (Judul Saja) -->
+            <div class="min-w-0 flex flex-col gap-1.5 sm:gap-2">
+              <div class="min-w-0">
+                <p id="home-greeting-text" class="text-base sm:text-xl lg:text-2xl font-extrabold tracking-tight leading-snug text-white truncate">
+                  Selamat Datang di SIGMA R-2
+                </p>
+                <p id="home-date-wib" class="text-[11px] sm:text-xs font-medium text-blue-100/95 truncate">
+                  Memuat tanggal WIB...
+                </p>
+              </div>
+
+              <!-- Kartu Info Kegiatan: HANYA Menampilkan Judul Kegiatan (Klik buka Pop-up Countdown 3-State) -->
+              <button type="button" id="home-kegiatan-trigger" class="w-full text-left rounded-2xl bg-slate-950/25 hover:bg-slate-950/35 active:scale-[0.99] border border-white/20 px-3 py-2 sm:px-3.5 sm:py-2.5 transition flex items-center justify-between gap-2 cursor-pointer focus:outline-none focus:ring-2 focus:ring-white/60">
+                <div class="min-w-0 flex-1">
+                  <div class="flex items-center gap-1.5 mb-0.5">
+                    <span id="home-kegiatan-dot" class="w-2 h-2 rounded-full bg-amber-300 shrink-0"></span>
+                    <span class="text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-blue-100/90">Info Kegiatan</span>
+                  </div>
+                  <div id="home-kegiatan-title" class="text-xs sm:text-sm font-bold text-white leading-snug line-clamp-2 break-words">
+                    Memuat agenda kegiatan...
+                  </div>
+                </div>
+                <span class="shrink-0 w-7 h-7 sm:w-8 sm:h-8 rounded-xl bg-white/15 border border-white/20 flex items-center justify-center text-white" aria-hidden="true">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                    <polyline points="9 18 15 12 9 6"/>
+                  </svg>
+                </span>
+              </button>
+            </div>
+          </div>
+        </section>
+
+        <!-- 2. Area Menu Utama (Proporsional 1 Layar Penuh) -->
+        <section aria-label="Menu Utama SIGMA R-2" class="flex-1 min-h-0 flex flex-col gap-2.5 sm:gap-3">
+          <div id="home-menu-grid" class="bento-grid grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-3.5 flex-1 min-h-0">
+            <!-- Kartu Dominan: Portal SIGMA (Biru Senada Lembut, Lencana Akses Guru) -->
+            <a id="menu-card-portal" data-module-key="portal" href="./portal.html" class="card-portal bento-span-2 col-span-2 lg:col-span-4 rounded-3xl bg-gradient-to-br from-blue-50 via-sky-50 to-indigo-100 border border-blue-200/90 p-3.5 sm:p-5 shadow-sm hover:shadow-md transition flex flex-col justify-between gap-2 min-w-0">
+              <div class="flex items-start justify-between gap-3">
+                <div class="flex items-center gap-3 min-w-0">
+                  <div id="menu-icon-portal" class="w-11 h-11 sm:w-12 sm:h-12 rounded-2xl bg-blue-600 text-white flex items-center justify-center shrink-0 shadow-sm"></div>
+                  <div class="min-w-0">
+                    <div class="flex items-center gap-2 flex-wrap">
+                      <h1 class="text-base sm:text-lg font-extrabold text-blue-950 tracking-tight leading-tight">Portal SIGMA</h1>
+                      <span id="menu-badge-portal" class="badge badge-blue text-[10px] sm:text-[11px] font-bold">Akses Guru</span>
+                    </div>
+                    <p class="text-xs sm:text-sm text-slate-700 mt-0.5 leading-snug break-words">
+                      Portal, Dokumen, Keuangan &amp; Kehadiran
+                    </p>
+                  </div>
+                </div>
+                <span class="shrink-0 w-8 h-8 rounded-full bg-white/80 border border-blue-200/80 flex items-center justify-center text-blue-700" aria-hidden="true">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                    <polyline points="9 18 15 12 9 6"/>
+                  </svg>
+                </span>
+              </div>
+            </a>
+
+            <!-- 4 Menu Program Pengurus (Grid 2x2 Mobile / 4 Kolom Desktop, Kartu Putih #FFFFFF, Badge Login) -->
+            <a id="menu-card-sekretaris" data-module-key="sekretaris" href="./sekretaris.html" class="card-menu rounded-3xl bg-white border border-slate-200/80 p-3 sm:p-4 shadow-sm hover:shadow-md transition flex flex-col justify-between gap-2 min-w-0">
+              <div class="flex items-center justify-between gap-2">
+                <div id="menu-icon-sekretaris" class="w-10 h-10 rounded-2xl bg-indigo-50 text-indigo-600 flex items-center justify-center shrink-0"></div>
+                <span id="menu-badge-sekretaris" class="badge badge-slate text-[10px] font-bold">Login</span>
+              </div>
+              <div class="min-w-0">
+                <h2 class="text-[13px] sm:text-sm font-extrabold text-slate-900 leading-snug break-words">Administrasi Sekretaris</h2>
+                <p class="text-[11px] sm:text-xs text-slate-500 mt-0.5 leading-snug break-words">
+                  Surat, Notulensi, Pesan, Data Guru &amp; Dokumen
+                </p>
+              </div>
+            </a>
+
+            <a id="menu-card-bendahara" data-module-key="bendahara" href="./bendahara.html" class="card-menu rounded-3xl bg-white border border-slate-200/80 p-3 sm:p-4 shadow-sm hover:shadow-md transition flex flex-col justify-between gap-2 min-w-0">
+              <div class="flex items-center justify-between gap-2">
+                <div id="menu-icon-bendahara" class="w-10 h-10 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0"></div>
+                <span id="menu-badge-bendahara" class="badge badge-slate text-[10px] font-bold">Login</span>
+              </div>
+              <div class="min-w-0">
+                <h2 class="text-[13px] sm:text-sm font-extrabold text-slate-900 leading-snug break-words">Dompet Bendahara</h2>
+                <p class="text-[11px] sm:text-xs text-slate-500 mt-0.5 leading-snug break-words">
+                  Catatan, Buku Kas &amp; Rekap
+                </p>
+              </div>
+            </a>
+
+            <a id="menu-card-pustaka" data-module-key="pustaka" href="./pustaka.html" class="card-menu rounded-3xl bg-white border border-slate-200/80 p-3 sm:p-4 shadow-sm hover:shadow-md transition flex flex-col justify-between gap-2 min-w-0">
+              <div class="flex items-center justify-between gap-2">
+                <div id="menu-icon-pustaka" class="w-10 h-10 rounded-2xl bg-amber-50 text-amber-600 flex items-center justify-center shrink-0"></div>
+                <span id="menu-badge-pustaka" class="badge badge-slate text-[10px] font-bold">Login</span>
+              </div>
+              <div class="min-w-0">
+                <h2 class="text-[13px] sm:text-sm font-extrabold text-slate-900 leading-snug break-words">Ruang Pustaka</h2>
+                <p class="text-[11px] sm:text-xs text-slate-500 mt-0.5 leading-snug break-words">
+                  Perangkat Ajar, Bank Soal &amp; Upload
+                </p>
+              </div>
+            </a>
+
+            <a id="menu-card-kehadiran" data-module-key="kehadiran" href="./kehadiran.html" class="card-menu rounded-3xl bg-white border border-slate-200/80 p-3 sm:p-4 shadow-sm hover:shadow-md transition flex flex-col justify-between gap-2 min-w-0">
+              <div class="flex items-center justify-between gap-2">
+                <div id="menu-icon-kehadiran" class="w-10 h-10 rounded-2xl bg-sky-50 text-sky-600 flex items-center justify-center shrink-0"></div>
+                <span id="menu-badge-kehadiran" class="badge badge-slate text-[10px] font-bold">Login</span>
+              </div>
+              <div class="min-w-0">
+                <h2 class="text-[13px] sm:text-sm font-extrabold text-slate-900 leading-snug break-words">Jejak Kehadiran</h2>
+                <p class="text-[11px] sm:text-xs text-slate-500 mt-0.5 leading-snug break-words">
+                  Presensi, Galeri &amp; Rekap
+                </p>
+              </div>
+            </a>
+          </div>
+
+          <!-- Label Versi Mobile (Hanya Tampil di < 1024px; di Desktop Tampil di Sidebar Kiri Tanpa Duplikasi) -->
+          <div id="home-version-mobile" class="lg:hidden text-center text-[10.5px] font-semibold text-slate-500 pt-0.5 shrink-0 truncate">
+            SIGMA R-2 - Sistem Integrasi Guru Matematika v.5.0.0
+          </div>
+        </section>
+      </main>
+    </div>
+
+    <nav id="app-bottom-nav" class="bottom-nav" aria-label="Navigasi Bawah Mobile"></nav>
+  </div>
+
+  <!-- Wadah Global Modal, Toast, Splash & Cetak Resmi (Tanpa Tailwind .hidden pada #print-area) -->
+  <div id="modal-root"></div>
+  <div id="toast-root" class="z-toast" aria-live="polite"></div>
+  <div id="splash-root" class="z-splash"></div>
+  <div id="print-area" class="print-only" aria-hidden="true"></div>
+
+  <!-- 4 Modul Inti + Modul Halaman Beranda (0% path diawali '/') -->
+  <script defer src="./js/core.js"></script>
+  <script defer src="./js/layout.js"></script>
+  <script defer src="./js/export-doc.js"></script>
+  <script defer src="./js/export-media.js"></script>
+  <script defer src="./js/pages/index.js"></script>
+</body>
+</html>
