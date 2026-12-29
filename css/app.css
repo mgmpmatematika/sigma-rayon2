@@ -1539,3 +1539,9 @@ label[for="trx-bukti"], #trx-bukti, #trx-bukti-hint { display: none !important; 
 @media (orientation: portrait) and (max-height: 760px), (orientation: portrait) and (max-width: 480px) {
   #home-menu-grid > a:not(#menu-card-portal) [id^="menu-icon-"] { width: 30px; height: 30px; }
 }
+
+/* Header ringkas: subjudul utuh hingga 2 baris */
+.app-header-titles{min-width:0}
+.app-header-subtitle{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;white-space:normal;overflow:hidden;font-size:.625rem;line-height:1.2}
+/* Tampilan bersih: sembunyikan deskripsi di bawah judul fitur */
+.app-main :is(h1,h2,h3)+p.text-xs.text-slate-500{display:none}
