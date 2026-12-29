@@ -2353,156 +2353,75 @@
   }
 
   function renderStrukToDataUrl(info) {
-    var logoSrc = (state.publicAssets && state.publicAssets.logoSigma) || '';
-    var ttdBendaharaSrc = (state.protectedAssets && (state.protectedAssets.ttdBendahara || state.protectedAssets.ttd_bendahara)) || '';
-
-    return Promise.all([loadImageOptional(logoSrc), loadImageOptional(ttdBendaharaSrc)]).then(function (imgs) {
-      var logoImg = imgs[0];
-      var ttdImg = imgs[1];
-
-      var W = 800;
-      var bulanText = info.bulanList && info.bulanList.length > 0
-        ? info.bulanList.map(function (ym) { return formatYmLabel(ym, false); }).join(', ')
-        : (info.catatan || 'Iuran Kas MGMP');
-
+    var logoSrc = (state.publicAssets && state.publicAssets.logoSigma) || getCore().DEFAULT_ASSETS.logoSigma;
+    var assets = state.protectedAssets || {};
+    return Promise.all([loadImageOptional(logoSrc), loadImageOptional(assets.ttdBendahara || '')]).then(function (imgs) {
+      var W = 576, P = 32, y = 40, ops = [];
       var canvas = document.createElement('canvas');
-      canvas.width = W;
-      canvas.height = 1080;
       var ctx = canvas.getContext('2d');
-
-      // Background
-      ctx.fillStyle = '#F8FAFC';
-      ctx.fillRect(0, 0, W, canvas.height);
-
-      // Card container
-      ctx.fillStyle = '#FFFFFF';
-      ctx.strokeStyle = '#E2E8F0';
-      ctx.lineWidth = 2;
-      ctx.fillRect(36, 36, W - 72, 1008);
-      ctx.strokeRect(36, 36, W - 72, 1008);
-
-      // Header Banner
-      ctx.fillStyle = '#0F172A';
-      ctx.fillRect(36, 36, W - 72, 158);
-
-      if (logoImg) {
-        ctx.drawImage(logoImg, 68, 66, 92, 92);
+      var guru = info.guru || {};
+      function font(size, bold) { return (bold ? 'bold ' : '') + size + 'px "Courier New", monospace'; }
+      function text(t, x, size, bold, align) {
+        var yy = y;
+        ops.push(function () { ctx.font = font(size, bold); ctx.textAlign = align || 'left'; ctx.fillStyle = '#111'; ctx.fillText(String(t), x, yy); });
       }
-
-      var tx = logoImg ? 182 : 68;
-      ctx.fillStyle = '#93C5FD';
-      ctx.font = 'bold 18px "Plus Jakarta Sans", Arial, sans-serif';
-      ctx.fillText('SIGMA R-2 • SISTEM INTEGRASI GURU MATEMATIKA', tx, 94);
-
-      ctx.fillStyle = '#FFFFFF';
-      ctx.font = 'bold 26px "Plus Jakarta Sans", Arial, sans-serif';
-      ctx.fillText(String(state.pengaturan.kopBaris2 || 'MGMP MATEMATIKA RAYON 2').slice(0, 38), tx, 132);
-
-      ctx.fillStyle = '#CBD5E1';
-      ctx.font = '16px "Plus Jakarta Sans", Arial, sans-serif';
-      ctx.fillText(String(state.pengaturan.kopBaris3 || 'Kabupaten / Rayon 2').slice(0, 52), tx, 162);
-
-      // Title & Badge LUNAS
-      ctx.fillStyle = '#0F172A';
-      ctx.font = 'bold 26px "Plus Jakarta Sans", Arial, sans-serif';
-      ctx.fillText('BUKTI PEMBAYARAN IURAN KAS', 68, 248);
-
-      ctx.fillStyle = '#DCFCE7';
-      ctx.fillRect(W - 196, 218, 128, 42);
-      ctx.fillStyle = '#15803D';
-      ctx.font = 'bold 20px "Plus Jakarta Sans", Arial, sans-serif';
-      ctx.textAlign = 'center';
-      ctx.fillText('LUNAS', W - 132, 246);
-      ctx.textAlign = 'left';
-
-      // Divider
-      ctx.strokeStyle = '#E2E8F0';
-      ctx.lineWidth = 2;
-      ctx.beginPath();
-      ctx.moveTo(68, 276);
-      ctx.lineTo(W - 68, 276);
-      ctx.stroke();
-
-      // Metadata rows
-      var y = 320;
-      var sapaan = info.guru && info.guru.Jenis_Kelamin === 'P' ? 'Ibu ' : 'Bapak ';
-      var rows = [
-        ['No. Bukti', info.idTransaksi || '-'],
-        ['Tanggal Bayar', formatDateDisplay(info.tanggalBayar)],
-        ['Telah Terima Dari', sapaan + (info.guru ? info.guru.Nama_Gelar : '-')],
-        ['Asal Sekolah', (info.guru && info.guru.Asal_Sekolah) || '-'],
-        ['Metode Pembayaran', info.metode || 'TUNAI']
-      ];
-      if (info.kegiatanNama) {
-        rows.push(['Kegiatan', info.kegiatanNama]);
+      function center(t, size, bold) { text(t, W / 2, size, bold, 'center'); y += size + 8; }
+      function rule() {
+        var yy = y - 8;
+        ops.push(function () { ctx.strokeStyle = '#555'; ctx.setLineDash([6, 5]); ctx.beginPath(); ctx.moveTo(P, yy); ctx.lineTo(W - P, yy); ctx.stroke(); });
+        y += 22;
       }
-
-      for (var i = 0; i < rows.length; i++) {
-        ctx.fillStyle = '#64748B';
-        ctx.font = 'bold 18px "Plus Jakarta Sans", Arial, sans-serif';
-        ctx.fillText(rows[i][0], 68, y);
-
-        ctx.fillStyle = '#0F172A';
-        ctx.font = 'bold 19px "Plus Jakarta Sans", Arial, sans-serif';
-        var valLines = wrapCanvasText(ctx, rows[i][1], 430);
-        for (var l = 0; l < valLines.length; l++) {
-          ctx.fillText(valLines[l], 280, y + l * 26);
-        }
-        y += Math.max(40, valLines.length * 26 + 14);
+      function row(k, v) {
+        ctx.font = font(20);
+        var lines = wrapCanvasText(ctx, String(v || '-'), 320);
+        text(k, P, 20);
+        lines.forEach(function (l) { text(l, W - P, 20, false, 'right'); y += 28; });
       }
-
-      // Periode Bulan box
-      y += 8;
-      ctx.fillStyle = '#F1F5F9';
-      ctx.fillRect(68, y, W - 136, 114);
-      ctx.fillStyle = '#475569';
-      ctx.font = 'bold 16px "Plus Jakarta Sans", Arial, sans-serif';
-      ctx.fillText('UNTUK PEMBAYARAN IURAN BULAN:', 90, y + 32);
-
-      ctx.fillStyle = '#0F172A';
-      ctx.font = 'bold 20px "Plus Jakarta Sans", Arial, sans-serif';
-      var bLines = wrapCanvasText(ctx, bulanText, W - 180);
-      for (var bl = 0; bl < Math.min(bLines.length, 3); bl++) {
-        ctx.fillText(bLines[bl], 90, y + 62 + bl * 26);
+      center('SIGMA R-2', 34, true);
+      center('MGMP MATEMATIKA SMP', 20);
+      center('RAYON 2 KAB. PANDEGLANG', 20);
+      y += 10; rule();
+      row('No', info.idTransaksi);
+      row('Tanggal', formatDateDisplay(info.tanggalBayar));
+      row('Nama', guru.Nama_Gelar);
+      row('Sekolah', guru.Asal_Sekolah);
+      row('Metode', info.metode || 'TUNAI');
+      if (info.kegiatanNama) row('Kegiatan', info.kegiatanNama);
+      rule();
+      var items = info.bulanList && info.bulanList.length
+        ? info.bulanList.map(function (ym) { return 'Iuran ' + formatYmLabel(ym, false); })
+        : [info.catatan || 'Iuran Kas MGMP'];
+      items.forEach(function (t) {
+        ctx.font = font(20);
+        wrapCanvasText(ctx, t, W - 2 * P).forEach(function (l) { text(l, P, 20); y += 28; });
+      });
+      rule();
+      text('TOTAL', P, 28, true); text(formatRp(info.totalNominal), W - P, 28, true, 'right'); y += 36;
+      center('** LUNAS **', 24, true);
+      rule();
+      center('KODE AKSES PORTAL', 18);
+      center(/^\d{4}$/.test(guru.Kode_Unik_Portal) ? guru.Kode_Unik_Portal.split('').join(' ') : 'BELUM DIBUAT', 34, true);
+      center('Rahasia, jangan dibagikan', 16);
+      rule();
+      center('Bendahara', 18);
+      if (imgs[1]) {
+        var ty = y - 12, th = 70, tw = Math.min(180, th * imgs[1].width / imgs[1].height);
+        ops.push(function () { ctx.drawImage(imgs[1], (W - tw) / 2, ty, tw, th); });
       }
+      y += 76;
+      center(info.bendaharaNama || 'Bendahara MGMP', 19, true);
+      if (state.pengaturan.bendaharaNip) center('NIP. ' + state.pengaturan.bendaharaNip, 16);
+      y += 14;
+      center('Terima kasih', 20);
 
-      // Total Box
-      y += 136;
-      ctx.fillStyle = '#EFF6FF';
-      ctx.strokeStyle = '#93C5FD';
-      ctx.lineWidth = 2;
-      ctx.fillRect(68, y, W - 136, 94);
-      ctx.strokeRect(68, y, W - 136, 94);
-
-      ctx.fillStyle = '#1D4ED8';
-      ctx.font = 'bold 18px "Plus Jakarta Sans", Arial, sans-serif';
-      ctx.fillText('TOTAL DIBAYAR', 90, y + 38);
-
-      ctx.fillStyle = '#0F172A';
-      ctx.font = 'bold 34px "Plus Jakarta Sans", Arial, sans-serif';
-      ctx.textAlign = 'right';
-      ctx.fillText(formatRp(info.totalNominal), W - 90, y + 64);
-      ctx.textAlign = 'left';
-
-      // Signature Block
-      y += 134;
-      ctx.fillStyle = '#475569';
-      ctx.font = '16px "Plus Jakarta Sans", Arial, sans-serif';
-      ctx.fillText('Dicatat oleh Bendahara SIGMA R-2,', W - 360, y);
-
-      if (ttdImg) {
-        ctx.drawImage(ttdImg, W - 330, y + 12, 160, 74);
+      canvas.width = W; canvas.height = y + 24;
+      ctx.fillStyle = '#FFF'; ctx.fillRect(0, 0, W, canvas.height);
+      if (imgs[0]) {
+        ctx.globalAlpha = 0.08;
+        ctx.drawImage(imgs[0], 88, (canvas.height - 400) / 2, 400, 400);
+        ctx.globalAlpha = 1;
       }
-
-      ctx.fillStyle = '#0F172A';
-      ctx.font = 'bold 19px "Plus Jakarta Sans", Arial, sans-serif';
-      ctx.fillText(String(info.bendaharaNama || 'Bendahara MGMP').slice(0, 32), W - 360, y + 108);
-
-      // Footer note
-      ctx.fillStyle = '#94A3B8';
-      ctx.font = '14px "Plus Jakarta Sans", Arial, sans-serif';
-      ctx.fillText('Struk digital sah diterbitkan melalui SIGMA R-2 pada ' + getWibNow().dateStr + ' ' + getWibNow().timeStr + ' WIB.', 68, 1018);
-
+      ops.forEach(function (op) { op(); });
       return canvas.toDataURL('image/png');
     });
   }
@@ -2893,15 +2812,7 @@
 
     printArea.innerHTML =
       '<div style="font-family:\'Plus Jakarta Sans\',Arial,sans-serif;color:#0F172A;padding:12px;">' +
-        '<div style="display:flex;align-items:center;gap:14px;border-bottom:3px double #0F172A;padding-bottom:10px;margin-bottom:14px;">' +
-          (logoSrc ? '<img src="' + logoSrc + '" alt="Logo" style="width:68px;height:68px;object-fit:contain;">' : '') +
-          '<div style="flex:1;text-align:center;">' +
-            '<div style="font-size:12px;font-weight:700;">' + esc(p.kopBaris1 || 'MUSYAWARAH GURU MATA PELAJARAN (MGMP)') + '</div>' +
-            '<div style="font-size:16px;font-weight:800;">' + esc(p.kopBaris2 || 'MATEMATIKA RAYON 2') + '</div>' +
-            '<div style="font-size:12px;font-weight:700;">' + esc(p.kopBaris3 || 'SIGMA R-2') + '</div>' +
-            (p.kopBaris4 ? '<div style="font-size:10px;color:#334155;">' + esc(p.kopBaris4) + '</div>' : '') +
-          '</div>' +
-        '</div>' +
+        global.AppExportDoc.buildKopHtml(p, state.protectedAssets) +
 
         '<div style="text-align:center;margin-bottom:14px;">' +
           '<div style="font-size:14px;font-weight:800;text-transform:uppercase;">LAPORAN REKAPITULASI KEUANGAN KAS</div>' +
