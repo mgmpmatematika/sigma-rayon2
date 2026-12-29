@@ -1554,7 +1554,6 @@ label[for="trx-bukti"], #trx-bukti, #trx-bukti-hint { display: none !important; 
 #app-main #home-kegiatan-trigger > span { background: none; border: 0; }
 #app-main > section.card-hero { background: linear-gradient(135deg, #1D4ED8, #2563EB 55%, #3B82F6); }
 #app-main #home-date-wib, #app-main #home-kegiatan-trigger > div > div:first-child { color: #DBEAFE; text-transform: none; letter-spacing: 0; }
-#home-menu-grid p { display: none; }
 #home-menu-grid > a:not(#menu-card-portal) { display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: 10px; border: 0; background: #fff; }
 #home-menu-grid > a:not(#menu-card-portal) > div:first-child { justify-content: center; }
 #home-menu-grid > a:not(#menu-card-portal) [id^="menu-icon-"] { width: clamp(46px, 8vh, 84px); height: clamp(46px, 8vh, 84px); }
@@ -1568,3 +1567,37 @@ label[for="trx-bukti"], #trx-bukti, #trx-bukti-hint { display: none !important; 
   #home-menu-grid > a:not(#menu-card-portal) [id^="menu-icon-"] { width: 32px; height: 32px; }
 }
 #home-menu-grid > a:not(#menu-card-portal) > div:last-child { display: block; }
+
+/* ---------- Beranda v4: sapaan besar, info kegiatan satu baris, keterangan menu ---------- */
+#app-main .card-hero > div { row-gap: 10px; }
+#app-main .card-hero > div > div:last-child { display: contents; }
+#app-main #home-greeting-text { font-size: clamp(1.35rem, 7.4vw, 2.8rem); letter-spacing: -.025em; line-height: 1.15; }
+#app-main #home-kegiatan-trigger { grid-column: 1 / -1; min-width: 0; padding: 10px 0 0; border-top: 1px solid rgba(255,255,255,.24); border-radius: 0; }
+#app-main #home-kegiatan-trigger > div { display: flex; align-items: center; gap: 8px; }
+#app-main #home-kegiatan-trigger > div > div:first-child { display: flex; flex: none; margin: 0; font-size: .7rem; }
+#app-main #home-kegiatan-title { display: block; min-width: 0; flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: .84rem; }
+#home-menu-grid p { display: block !important; font-size: clamp(.69rem, .9vmin + .42rem, 1rem); line-height: 1.35; color: #64748B; }
+#home-menu-grid #menu-card-portal p { color: #DBEAFE; }
+#home-menu-grid > a:not(#menu-card-portal) { align-items: flex-start; justify-content: center; text-align: left; gap: 10px; padding: 14px; border: 1px solid #E2E8F0; }
+#home-menu-grid > a:not(#menu-card-portal) > div:first-child { justify-content: flex-start; }
+#home-menu-grid > a:not(#menu-card-portal) [id^="menu-icon-"] { width: clamp(40px, 6vh, 72px); height: clamp(40px, 6vh, 72px); }
+#home-menu-grid > a:not(#menu-card-portal) h2 { font-size: clamp(.86rem, 1.5vmin + .45rem, 1.3rem); }
+@media (orientation: portrait) {
+  #app-shell.home-viewport #app-main > section:last-of-type { flex: 1 0 auto; }
+  #app-main #home-menu-grid { flex: 1 0 auto; grid-template-rows: minmax(min-content, 1.1fr) repeat(2, minmax(min-content, 1fr)); }
+}
+@media (orientation: landscape) {
+  #app-main .card-hero > div > div:last-child { display: contents; }
+  #app-main .card-hero > div > div:last-child > div:first-child { width: 100%; }
+  #app-main #home-greeting-text { font-size: clamp(1.4rem, 3.4vw, 2.8rem); }
+  #app-main #home-kegiatan-trigger { width: 100%; }
+}
+@media (orientation: landscape) and (max-height: 520px) {
+  #home-menu-grid > a:not(#menu-card-portal) { flex-direction: row; align-items: center; justify-content: flex-start; padding: 6px 10px; }
+}
+/* Sapaan selalu satu baris */
+#app-main #home-greeting-text { white-space: nowrap; }
+@media (orientation: portrait) {
+  #app-main .card-hero > div { grid-template-columns: clamp(72px, 23vw, 150px) minmax(0, 1fr); column-gap: 10px; }
+  #app-main #home-greeting-text { font-size: clamp(1.25rem, 6.6vw, 2.8rem); }
+}
