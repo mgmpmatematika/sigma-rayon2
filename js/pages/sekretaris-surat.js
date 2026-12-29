@@ -1941,26 +1941,13 @@
    * ========================================================================== */
 
   function buildKopHtml(cfg) {
-    const namaOrg = cfg.nama_organisasi || 'MUSYAWARAH GURU MATA PELAJARAN (MGMP) MATEMATIKA';
-    const wilayah = cfg.wilayah || cfg.sub_judul_kop || 'RAYON 2';
-    const alamat = cfg.alamat_sekretariat || 'Sekretariat MGMP Matematika Rayon 2';
-    const kontak = [cfg.email_organisasi, cfg.telepon_organisasi].filter(Boolean).join(' • ');
-    const logoUrl = cfg.logo_url || './assets/icons/icon-192.png';
+    return global.AppExportDoc.buildKopHtml(cfg, {});
+  }
 
-    return ''
-      + '<table style="width:100%;border-collapse:collapse;border-bottom:3px double #111827;margin-bottom:16px;padding-bottom:8px;">'
-      + '  <tr>'
-      + '    <td style="width:76px;vertical-align:middle;padding-bottom:8px;">'
-      + '      <img src="' + esc(logoUrl) + '" alt="Logo" style="width:64px;height:64px;object-fit:contain;">'
-      + '    </td>'
-      + '    <td style="text-align:center;vertical-align:middle;padding-bottom:8px;">'
-      + '      <div style="font-size:14pt;font-weight:800;letter-spacing:0.3px;color:#0f172a;">' + esc(namaOrg) + '</div>'
-      + '      <div style="font-size:12pt;font-weight:700;color:#1e293b;margin-top:2px;">' + esc(wilayah) + '</div>'
-      + '      <div style="font-size:9.5pt;color:#334155;margin-top:3px;">' + esc(alamat) + (kontak ? ('<br>' + esc(kontak)) : '') + '</div>'
-      + '    </td>'
-      + '    <td style="width:76px;"></td>'
-      + '  </tr>'
-      + '</table>';
+  function ttdBox(key) {
+    const src = key && (global.SigmaAssetCache || {})[key];
+    return '<div style="height:70px;text-align:center;">'
+      + (src ? '<img src="' + esc(src) + '" alt="Tanda tangan" style="max-height:68px;max-width:160px;">' : '') + '</div>';
   }
 
   function buildSuratDocumentHtml(surat, cfg) {
@@ -1995,13 +1982,13 @@
       + '  <tr>'
       + '    <td style="width:50%;text-align:center;vertical-align:top;">'
       + '      <div>Ketua MGMP,</div>'
-      + '      <div style="height:64px;"></div>'
+      + ttdBox('ttdKetua')
       + '      <div style="font-weight:700;text-decoration:underline;">' + esc(ketuaNama) + '</div>'
       + (ketuaNip ? ('      <div style="font-size:10pt;">' + esc(ketuaNip) + '</div>') : '')
       + '    </td>'
       + '    <td style="width:50%;text-align:center;vertical-align:top;">'
       + '      <div>Sekretaris,</div>'
-      + '      <div style="height:64px;"></div>'
+      + ttdBox('ttdSekretaris')
       + '      <div style="font-weight:700;text-decoration:underline;">' + esc(sekNama) + '</div>'
       + (sekNip ? ('      <div style="font-size:10pt;">' + esc(sekNip) + '</div>') : '')
       + '    </td>'
@@ -2080,12 +2067,12 @@
       + '  <tr>'
       + '    <td style="width:50%;text-align:center;vertical-align:top;">'
       + '      <div>Mengetahui,<br>Pemimpin Rapat</div>'
-      + '      <div style="height:64px;"></div>'
+      + ttdBox((n.pemimpin_rapat || cfg.ketua_nama) === cfg.ketua_nama ? 'ttdKetua' : '')
       + '      <div style="font-weight:700;text-decoration:underline;">' + esc(n.pemimpin_rapat || cfg.ketua_nama || '_________________________') + '</div>'
       + '    </td>'
       + '    <td style="width:50%;text-align:center;vertical-align:top;">'
       + '      <div>' + esc(kota) + ', ' + esc(formatDateId(n.tanggal_rapat)) + '<br>Notulis</div>'
-      + '      <div style="height:64px;"></div>'
+      + ttdBox((n.notulis || cfg.sekretaris_nama) === cfg.sekretaris_nama ? 'ttdSekretaris' : '')
       + '      <div style="font-weight:700;text-decoration:underline;">' + esc(n.notulis || cfg.sekretaris_nama || '_________________________') + '</div>'
       + '    </td>'
       + '  </tr>'
