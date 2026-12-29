@@ -22,7 +22,7 @@
   /**
    * WAJIB sinkron eksak dengan APP_VERSION di sw.js dan apiVersion di GAS.
    */
-  var APP_CLIENT_VERSION = '5.0.4';
+  var APP_CLIENT_VERSION = '5.0.5';
 
   var IDLE_LOCK_MS = 5 * 60 * 1000;        // 5 menit wall-clock idle lock
   var CLOCK_SKEW_BACKWARD_MS = 60 * 1000;  // Deteksi mundur jam > 60 detik
@@ -1067,6 +1067,7 @@
   }
 
   function saveProtectedAssets(scope, assetsObj, version) {
+    global.SigmaAssetCache = Object.assign({}, global.SigmaAssetCache, assetsObj);
     if (!scope || !assetsObj || typeof assetsObj !== 'object') return Promise.resolve();
     var keys = Object.keys(assetsObj);
     var tasks = [];
@@ -1095,6 +1096,7 @@
           map[items[i].name] = items[i].dataUri;
         }
       }
+      global.SigmaAssetCache = Object.assign({}, map);
       return map;
     });
   }
@@ -1104,6 +1106,7 @@
    * Menghapus SELURUH aset terproteksi (TTD/logoPemkab) dari IndexedDB & memori.
    */
   function clearProtectedAssets(optionalScope) {
+    global.SigmaAssetCache = {};
     return idbGetAll('assets').then(function (items) {
       var tasks = [];
       for (var i = 0; i < items.length; i++) {
