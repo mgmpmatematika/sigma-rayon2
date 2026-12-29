@@ -1545,3 +1545,26 @@ label[for="trx-bukti"], #trx-bukti, #trx-bukti-hint { display: none !important; 
 .app-header-subtitle{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;white-space:normal;overflow:hidden;font-size:.625rem;line-height:1.2}
 /* Tampilan bersih: sembunyikan deskripsi di bawah judul fitur */
 .app-main :is(h1,h2,h3)+p.text-xs.text-slate-500{display:none}
+
+/* ---------- Beranda ringkas: tanpa bingkai, menu ala peluncur aplikasi ---------- */
+#app-main .card-hero > div { grid-template-columns: clamp(96px, 17vh, 220px) minmax(0, 1fr); }
+#app-main .card-hero > div > div:first-child { background: none; border: 0; padding: 0; border-radius: 0; -webkit-backdrop-filter: none; backdrop-filter: none; }
+#app-main #home-maskot-img { filter: drop-shadow(0 10px 14px rgba(0,0,0,.35)); }
+#app-main #home-kegiatan-trigger { background: none; border: 0; border-radius: 8px; padding: 4px 0; }
+#app-main #home-kegiatan-trigger > span { background: none; border: 0; }
+#app-main > section.card-hero { background: linear-gradient(135deg, #1D4ED8, #2563EB 55%, #3B82F6); }
+#app-main #home-date-wib, #app-main #home-kegiatan-trigger > div > div:first-child { color: #DBEAFE; text-transform: none; letter-spacing: 0; }
+#home-menu-grid p { display: none; }
+#home-menu-grid > a:not(#menu-card-portal) { display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: 10px; border: 0; background: #fff; }
+#home-menu-grid > a:not(#menu-card-portal) > div:first-child { justify-content: center; }
+#home-menu-grid > a:not(#menu-card-portal) [id^="menu-icon-"] { width: clamp(46px, 8vh, 84px); height: clamp(46px, 8vh, 84px); }
+@media (orientation: portrait) and (max-height: 760px) { #app-main .card-hero > div { grid-template-columns: 84px minmax(0, 1fr); } }
+@media (orientation: landscape) {
+  #app-main .card-hero > div { grid-template-columns: minmax(0, 1fr); }
+  #app-main .card-hero > div > div:first-child { width: clamp(100px, 36vh, 280px); }
+}
+@media (orientation: landscape) and (max-height: 520px) {
+  #home-menu-grid > a:not(#menu-card-portal) { flex-direction: row; justify-content: flex-start; text-align: left; }
+  #home-menu-grid > a:not(#menu-card-portal) [id^="menu-icon-"] { width: 32px; height: 32px; }
+}
+#home-menu-grid > a:not(#menu-card-portal) > div:last-child { display: block; }
