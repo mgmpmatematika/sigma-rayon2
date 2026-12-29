@@ -3,9 +3,9 @@
  * Sinkronisasi Versi: APP_VERSION === APP_CLIENT_VERSION (js/core.js)
  * ========================================================================== */
 
-const APP_VERSION = '5.0.6';
+const APP_VERSION = '5.0.7';
 const CACHE_PREFIX = 'sigma-r2-v';
-const CACHE_VERSION = CACHE_PREFIX + APP_VERSION + '-r2';
+const CACHE_VERSION = CACHE_PREFIX + APP_VERSION + '-r3';
 
 /**
  * 27 Entri Lokal Kanonis (100% relatif './', 0% path diawali '/')
