@@ -41,10 +41,10 @@
   };
 
   var DEFAULT_PRINT_SETTINGS = {
-    kopBaris1: 'PEMERINTAH KABUPATEN PANDEGLANG',
-    kopBaris2: 'DINAS PENDIDIKAN, KEPEMUDAAN DAN OLAHRAGA',
-    kopBaris3: 'MGMP MATEMATIKA SMP RAYON 2 KABUPATEN PANDEGLANG',
-    kopBaris4: 'Sekretariat: Wilayah Rayon 2 Kabupaten Pandeglang — SIGMA R-2',
+    kopBaris1: 'MUSYAWARAH GURU MATA PELAJARAN (MGMP)',
+    kopBaris2: 'MATEMATIKA SEKOLAH MENENGAH PERTAMA',
+    kopBaris3: 'RAYON 2 KABUPATEN PANDEGLANG',
+    kopBaris4: 'Jln. Cibiuk KM.01 Desa Medong, Kec. Mekarjaya – Kab. Pandeglang (42252)',
     paperSize: 'A4',
     marginTopMm: 20,
     marginBottomMm: 20,
@@ -343,26 +343,29 @@
   /* ------------------------------------------------------------------------
    * 6. HELPER HTML CETAK (#print-area.print-only + img.decode())
    * ------------------------------------------------------------------------ */
+  function mergeAssets(a) {
+    return Object.assign({}, global.SigmaAssetCache || {}, a || {});
+  }
+
   function buildKopHtml(printSettings, assetsMap) {
     var cfg = normalizePrintSettings(printSettings);
-    var logoKiri = Core.getAssetOrDefault(assetsMap, 'logoPemkab');
-    var logoKanan = Core.getAssetOrDefault(assetsMap, 'logoSigma');
-
-    return (
-      '<header class="print-kop">' +
-        '<img class="print-kop-logo" src="' + Core.escapeHtml(logoKiri) + '" alt="Logo Instansi">' +
-        '<div class="print-kop-text">' +
-          (cfg.kopBaris1 ? '<div class="print-kop-line-1">' + Core.escapeHtml(cfg.kopBaris1) + '</div>' : '') +
-          (cfg.kopBaris2 ? '<div class="print-kop-line-2">' + Core.escapeHtml(cfg.kopBaris2) + '</div>' : '') +
-          (cfg.kopBaris3 ? '<div class="print-kop-line-3">' + Core.escapeHtml(cfg.kopBaris3) + '</div>' : '') +
-          (cfg.kopBaris4 ? '<div class="print-kop-line-4">' + Core.escapeHtml(cfg.kopBaris4) + '</div>' : '') +
-        '</div>' +
-        '<img class="print-kop-logo" src="' + Core.escapeHtml(logoKanan) + '" alt="Logo SIGMA R-2">' +
-      '</header>'
-    );
+    var assets = mergeAssets(assetsMap);
+    function logo(key, alt) {
+      return '<td style="width:84px;text-align:center;vertical-align:middle;padding:0 0 8px;">' +
+        '<img src="' + Core.escapeHtml(Core.getAssetOrDefault(assets, key)) + '" alt="' + alt + '" width="72" height="72" style="width:72px;height:72px;object-fit:contain;"></td>';
+    }
+    function line(text, pt, weight) {
+      return text ? '<div style="font-size:' + pt + 'pt;font-weight:' + weight + ';line-height:1.25;">' + Core.escapeHtml(text) + '</div>' : '';
+    }
+    return '<table class="print-kop-table" style="width:100%;border-collapse:collapse;border-bottom:3px double #000;margin-bottom:14px;color:#000;"><tr>' +
+      logo('logoPemkab', 'Logo Kabupaten') +
+      '<td style="text-align:center;vertical-align:middle;padding:0 4px 8px;">' +
+      line(cfg.kopBaris1, 12, 700) + line(cfg.kopBaris2, 14, 800) + line(cfg.kopBaris3, 14, 800) + line(cfg.kopBaris4, 9.5, 400) +
+      '</td>' + logo('logoSigma', 'Logo SIGMA') + '</tr></table>';
   }
 
   function resolveSignerPair(rolePair, cfg, assetsMap) {
+    assetsMap = mergeAssets(assetsMap);
     var left = {
       jabatanHeader: 'Mengetahui,',
       jabatan: 'Ketua MGMP Matematika Rayon 2',
@@ -963,21 +966,21 @@
       centerLines.push(new docxLib.Paragraph({
         alignment: docxLib.AlignmentType.CENTER,
         spacing: { after: 20 },
-        children: [makeTextRun(docxLib, cfg.kopBaris2, cfg, { bold: true, sizePt: 11 })]
+        children: [makeTextRun(docxLib, cfg.kopBaris2, cfg, { bold: true, sizePt: 14 })]
       }));
     }
     if (cfg.kopBaris3) {
       centerLines.push(new docxLib.Paragraph({
         alignment: docxLib.AlignmentType.CENTER,
         spacing: { after: 30 },
-        children: [makeTextRun(docxLib, cfg.kopBaris3, cfg, { bold: true, sizePt: 13 })]
+        children: [makeTextRun(docxLib, cfg.kopBaris3, cfg, { bold: true, sizePt: 14 })]
       }));
     }
     if (cfg.kopBaris4) {
       centerLines.push(new docxLib.Paragraph({
         alignment: docxLib.AlignmentType.CENTER,
         spacing: { after: 0 },
-        children: [makeTextRun(docxLib, cfg.kopBaris4, cfg, { italics: true, sizePt: 9 })]
+        children: [makeTextRun(docxLib, cfg.kopBaris4, cfg, { italics: true, sizePt: 10 })]
       }));
     }
     if (centerLines.length === 0) {
@@ -1347,6 +1350,7 @@
   function prepareDocAssetsPng(rolePair, cfg, assetsMap) {
     var logoLeftSrc = Core.getAssetOrDefault(assetsMap, 'logoPemkab');
     var logoRightSrc = Core.getAssetOrDefault(assetsMap, 'logoSigma');
+    assetsMap = mergeAssets(assetsMap);
     var ttdLeftSrc = (cfg.showTtdKetua && assetsMap && assetsMap.ttdKetua) ? assetsMap.ttdKetua : '';
     var ttdRightSrc = rolePair === 'ketua_bendahara'
       ? ((cfg.showTtdBendahara && assetsMap && assetsMap.ttdBendahara) ? assetsMap.ttdBendahara : '')
