@@ -188,7 +188,7 @@
       var greeting = typeof c.getTimeGreetingWIB === 'function'
         ? c.getTimeGreetingWIB(nowParts)
         : 'Selamat Datang';
-      greetEl.textContent = greeting + ', Bapak/Ibu Guru!';
+      greetEl.textContent = greeting + ' !';
     }
     if (dateEl) {
       dateEl.textContent = c.formatTanggalWIB(nowParts.dateStr, { withDay: true }) + ' • ' + nowParts.timeStr.slice(0, 5) + ' WIB';
