@@ -1783,11 +1783,11 @@
         '<div class="rounded-3xl bg-white border border-slate-200/80 p-4 sm:p-5 shadow-sm">' +
           '<div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">' +
             '<div>' +
-              '<div class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-blue-50 text-blue-700 text-[11px] font-bold mb-1.5">' +
+              '<button type="button" id="btn-open-kas-settings" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-blue-50 hover:bg-blue-100 text-blue-700 text-[11px] font-bold mb-1.5 transition">' +
                 '<span>Iuran Kas: ' + esc(formatRp(matrix.nominalDefault)) + ' / bulan</span>' +
-              '</div>' +
+                Layout.getIcon('settings', 11) +
+              '</button>' +
               '<h2 class="text-lg sm:text-xl font-extrabold text-slate-900">Buku Kas Iuran Anggota</h2>' +
-              '<p class="text-xs text-slate-500 mt-0.5">Pantau status iuran 12 bulan per guru berdasarkan Mulai Kas, terima pembayaran multi-bulan, &amp; terbitkan struk (.png).</p>' +
             '</div>' +
             '<div class="flex items-center gap-2">' +
               '<select id="filter-bk-tahun" class="select-field text-xs font-extrabold" style="width:auto;">' +
@@ -1820,12 +1820,19 @@
 
         '<div class="rounded-3xl bg-white border border-slate-200/80 p-3.5 shadow-sm flex flex-col sm:flex-row gap-2.5">' +
           '<input type="search" id="filter-bk-search" value="' + esc(f.search) + '" placeholder="Cari nama guru atau asal sekolah..." class="input-field flex-1 text-xs">' +
-          '<select id="filter-bk-status" class="select-field text-xs" style="width:auto;">' +
-            '<option value="ALL"' + (f.status === 'ALL' ? ' selected' : '') + '>Semua Anggota</option>' +
-            '<option value="TUNGGAKAN"' + (f.status === 'TUNGGAKAN' ? ' selected' : '') + '>Memiliki Tunggakan</option>' +
-            '<option value="LUNAS_BULAN_INI"' + (f.status === 'LUNAS_BULAN_INI' ? ' selected' : '') + '>Lunas Bulan Ini</option>' +
-            '<option value="BELUM_PERNAH"' + (f.status === 'BELUM_PERNAH' ? ' selected' : '') + '>Belum Bayar Tahun Ini</option>' +
-          '</select>' +
+          '<div class="flex items-center gap-1 bg-slate-100 rounded-xl p-1 overflow-x-auto">' +
+            [
+              { key: 'ALL', label: 'Semua' },
+              { key: 'TUNGGAKAN', label: 'Tunggakan' },
+              { key: 'LUNAS_BULAN_INI', label: 'Lunas Bln Ini' },
+              { key: 'BELUM_PERNAH', label: 'Belum Bayar' }
+            ].map(function (o) {
+              var active = f.status === o.key;
+              return '<button type="button" class="btn-bk-status-filter shrink-0 rounded-lg px-2.5 py-1.5 text-[11px] font-bold transition ' +
+                (active ? 'bg-blue-600 text-white shadow-sm' : 'bg-transparent text-slate-500 hover:text-slate-800') +
+                '" data-status="' + o.key + '">' + o.label + '</button>';
+            }).join('') +
+          '</div>' +
         '</div>' +
 
         '<div class="flex items-center gap-3 flex-wrap px-1 text-[11px] text-slate-600">' +
@@ -1940,13 +1947,16 @@
       });
     }
 
-    var statusSel = host.querySelector('#filter-bk-status');
-    if (statusSel) {
-      statusSel.addEventListener('change', function () {
-        state.filters.bukukas.status = statusSel.value;
+    var statusBtns = host.querySelectorAll('.btn-bk-status-filter');
+    for (var sb = 0; sb < statusBtns.length; sb++) {
+      statusBtns[sb].addEventListener('click', function () {
+        state.filters.bukukas.status = this.getAttribute('data-status');
         renderBukuKasView(host);
       });
     }
+
+    var kasSettingsBtn = host.querySelector('#btn-open-kas-settings');
+    if (kasSettingsBtn) kasSettingsBtn.addEventListener('click', openKasSettingsModal);
 
     var listWrap = host.querySelector('#bk-list-wrap');
     if (listWrap) {
@@ -1974,6 +1984,73 @@
         }
       });
     }
+  }
+
+  /* Pengaturan Kas: nominal iuran bulanan & bulan mulai iuran global.
+   * Memanggil action backend 'saveKasSettings' yang sudah ada & terdaftar di
+   * router untuk scope bendahara/pengaturan, namun sebelumnya tidak pernah
+   * dipanggil dari UI manapun. */
+  function openKasSettingsModal() {
+    var Core = getCore();
+    var Layout = getLayout();
+    var curNominal = getNominalIuranDefault();
+    var curMulai = getGlobalMulaiKas();
+
+    Layout.openModal({
+      id: 'ben-modal-kas-settings',
+      title: 'Pengaturan Iuran Kas',
+      subtitle: 'Nominal & bulan mulai ini berlaku global untuk seluruh guru.',
+      size: 'md',
+      bodyHtml:
+        '<form id="ben-form-kas-settings" class="flex flex-col gap-3">' +
+          '<div>' +
+            '<label class="form-label" for="kas-set-nominal">Nominal Iuran per Bulan (Rp)</label>' +
+            '<input id="kas-set-nominal" type="number" min="1" step="500" class="input-field" value="' + curNominal + '" required>' +
+          '</div>' +
+          '<div>' +
+            '<label class="form-label" for="kas-set-mulai">Bulan Mulai Iuran Global</label>' +
+            '<input id="kas-set-mulai" type="month" class="input-field" value="' + esc(curMulai) + '" required>' +
+          '</div>' +
+        '</form>',
+      footerHtml:
+        '<button type="button" class="btn-secondary" data-modal-close="ben-modal-kas-settings">Batal</button>' +
+        '<button type="submit" form="ben-form-kas-settings" id="btn-save-kas-settings" class="btn-primary">Simpan Pengaturan</button>',
+      onMount: function () {
+        var form = document.getElementById('ben-form-kas-settings');
+        if (!form) return;
+        form.addEventListener('submit', function (evt) {
+          evt.preventDefault();
+          var nomVal = Number((document.getElementById('kas-set-nominal') || {}).value);
+          var mulaiVal = (document.getElementById('kas-set-mulai') || {}).value || '';
+          if (!Number.isFinite(nomVal) || nomVal < 1) {
+            Core.showToast('Nominal iuran wajib bilangan bulat positif.', 'warning');
+            return;
+          }
+          if (!/^\d{4}-\d{2}$/.test(mulaiVal)) {
+            Core.showToast('Pilih bulan mulai iuran yang valid.', 'warning');
+            return;
+          }
+          var btn = document.getElementById('btn-save-kas-settings');
+          Core.withSubmitLock('save-kas-settings', btn, function () {
+            return Core.request('saveKasSettings', {
+              nominalBulanan: Math.round(nomVal),
+              globalMulaiKas: mulaiVal
+            }, { scope: SCOPE, timeoutMs: 30000, noRetry: true }).then(function (res) {
+              if (!res || !res.ok) {
+                Core.showToast((res && res.error && res.error.message) || 'Gagal menyimpan pengaturan kas.', 'error', 4000);
+                return;
+              }
+              state.pengaturan.nominalIuranBulanan = Math.round(nomVal);
+              state.pengaturan.nominalKasBulanan = Math.round(nomVal);
+              state.pengaturan.globalMulaiKas = mulaiVal;
+              Layout.closeModal('ben-modal-kas-settings');
+              Core.showToast('Pengaturan iuran kas berhasil disimpan.', 'success', 3000);
+              renderActiveTabContent();
+            });
+          });
+        });
+      }
+    });
   }
 
   function openBayarIuranModal(row, tahun, preselectYm) {
