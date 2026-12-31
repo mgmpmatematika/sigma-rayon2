@@ -42,10 +42,9 @@
     kehadiranList: [],
     leaderboardServer: null,
 
-    // Filter Tab Dokumen (3 Filter)
+    // Filter Tab Dokumen: pencarian bebas + slider 3 kategori (Perangkat Ajar/Bank Soal/Dokumen)
     dokSearch: '',
-    dokKategori: 'ALL',
-    dokTipeKelas: 'ALL'
+    dokKategori: 'ALL'
   };
 
   function Core() { return global.AppCore; }
@@ -62,6 +61,19 @@
       if (val !== undefined && val !== null && String(val).trim() !== '') return val;
     }
     return fallback !== undefined ? fallback : '';
+  }
+
+  /* Klasifikasi 3 kategori slider Tab Dokumen berdasarkan nilai Kategori bebas
+   * yang diinput Sekretaris, agar filter tetap bermakna walau label aslinya beragam. */
+  function classifyDokumenBucket(kategoriRaw) {
+    var k = String(kategoriRaw || '').toLowerCase();
+    if (k.indexOf('soal') !== -1 || k.indexOf('ujian') !== -1 || k.indexOf('tes') !== -1 || k.indexOf('evaluasi') !== -1) {
+      return 'BANK_SOAL';
+    }
+    if (k.indexOf('ajar') !== -1 || k.indexOf('rpp') !== -1 || k.indexOf('modul') !== -1 || k.indexOf('silabus') !== -1 || k.indexOf('materi') !== -1 || k.indexOf('media') !== -1) {
+      return 'PERANGKAT_AJAR';
+    }
+    return 'DOKUMEN';
   }
 
   function getSetting(key, fallback) {
@@ -767,22 +779,24 @@
   /* ========================================================================
    * TAB 1: PORTAL (SAPAAN, PROGRESS RING, PAPAN INFO, KOTAK SARAN, 10 RIWAYAT)
    * ======================================================================== */
-  function renderProgressRingSvg(pct) {
+  function renderProgressRingSvg(pct, compact) {
     var safePct = Core().clamp(Math.round(Number(pct) || 0), 0, 100);
     var r = 36;
     var circ = 2 * Math.PI * r;
     var offset = circ - (safePct / 100) * circ;
     var strokeColor = safePct >= 75 ? '#10B981' : (safePct >= 50 ? '#F59E0B' : '#2563EB');
+    var boxCls = compact ? 'w-[64px] h-[64px] sm:w-24 sm:h-24' : 'w-24 h-24';
+    var pctCls = compact ? 'text-sm sm:text-lg' : 'text-lg';
 
     return (
-      '<div class="relative w-24 h-24 shrink-0 flex items-center justify-center">' +
-        '<svg class="w-24 h-24 -rotate-90" viewBox="0 0 88 88" aria-label="Persentase Kehadiran ' + safePct + '%">' +
+      '<div class="relative ' + boxCls + ' shrink-0 flex items-center justify-center mx-auto sm:mx-0">' +
+        '<svg class="' + boxCls + ' -rotate-90" viewBox="0 0 88 88" aria-label="Persentase Kehadiran ' + safePct + '%">' +
           '<circle cx="44" cy="44" r="' + r + '" fill="none" stroke="#E2E8F0" stroke-width="8"></circle>' +
           '<circle cx="44" cy="44" r="' + r + '" fill="none" stroke="' + strokeColor + '" stroke-width="8" stroke-linecap="round" stroke-dasharray="' + circ.toFixed(1) + '" stroke-dashoffset="' + offset.toFixed(1) + '"></circle>' +
         '</svg>' +
         '<div class="absolute inset-0 flex flex-col items-center justify-center">' +
-          '<span class="text-lg font-extrabold text-slate-900 tabular-nums leading-none">' + safePct + '%</span>' +
-          '<span class="text-[9px] font-bold uppercase text-slate-400 mt-0.5">Hadir</span>' +
+          '<span class="' + pctCls + ' font-extrabold text-slate-900 tabular-nums leading-none">' + safePct + '%</span>' +
+          '<span class="text-[8px] sm:text-[9px] font-bold uppercase text-slate-400 mt-0.5">Hadir</span>' +
         '</div>' +
       '</div>'
     );
@@ -846,7 +860,7 @@
     var visitsHtml = recentVisits.length === 0
       ? '<div class="text-xs text-slate-500 py-4 text-center">Belum ada riwayat kunjungan tercatat.</div>'
       : recentVisits.map(function (v) {
-          var nm = getField(v, ['Nama_Gelar', 'namaGelar', 'Nama_Guru'], 'Guru');
+          var nm = getField(v, ['Nama_Gelar', 'namaGelar', 'Nama_Guru', 'namaGuru'], 'Guru');
           var hm = getField(v, ['Halaman_Modul', 'halamanModul'], 'portal');
           var wkt = c.formatTanggalWIB(getField(v, ['Waktu_WIB', 'waktuWIB'], ''), { shortMonth: true, withTime: true });
           return (
@@ -860,92 +874,73 @@
           );
         }).join('');
 
+    var maskotSrc = c.getAssetOrDefault(getMergedAssets(), 'maskot');
+
     main.innerHTML =
       '<div class="flex flex-col gap-4">' +
-        // Hero Sapaan Eksklusif Guru
-        '<section class="card-hero rounded-3xl bg-gradient-to-br from-blue-600 via-blue-700 to-indigo-800 text-white p-4 sm:p-5 shadow-md">' +
-          '<div class="flex items-start justify-between gap-2">' +
-            '<div class="min-w-0 flex-1">' +
+        // Hero Sapaan Eksklusif Guru: Maskot (Kiri) + Sapaan Besar (Kanan) — selaras pola Beranda
+        '<section class="card-hero rounded-3xl bg-gradient-to-br from-blue-600 via-blue-700 to-indigo-800 text-white p-3.5 sm:p-5 shadow-md relative overflow-hidden">' +
+          '<button type="button" id="btn-portal-top-logout" class="lg:hidden absolute top-3 right-3 z-20 shrink-0 rounded-xl bg-white/15 hover:bg-white/25 border border-white/20 px-2.5 py-1.5 text-[11px] font-bold text-white inline-flex items-center gap-1">' +
+            l.getIcon('logout', 13) + '<span>Keluar</span>' +
+          '</button>' +
+          '<div class="grid grid-cols-[64px_1fr] sm:grid-cols-[84px_1fr] items-center gap-3 sm:gap-4 relative z-10">' +
+            '<div class="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl bg-white/15 border border-white/25 backdrop-blur-sm flex items-center justify-center p-1.5 shrink-0">' +
+              '<img id="portal-maskot-img" src="' + c.escapeHtml(maskotSrc) + '" alt="Maskot SIGMA R-2" class="w-full h-full object-contain drop-shadow-md">' +
+            '</div>' +
+            '<div class="min-w-0 flex-1 pr-16 lg:pr-0">' +
               '<div class="text-xs sm:text-sm font-bold text-blue-100 tracking-wide">Selamat Datang !</div>' +
               '<h1 id="portal-welcome-name" class="text-lg sm:text-2xl font-extrabold text-white tracking-tight leading-tight mt-0.5 whitespace-nowrap overflow-hidden">' +
                 c.escapeHtml(sapaan) +
               '</h1>' +
               (sekolah ? '<p class="text-xs text-blue-100/90 mt-1 truncate">' + c.escapeHtml(sekolah) + '</p>' : '') +
             '</div>' +
-            '<button type="button" id="btn-portal-top-logout" class="lg:hidden shrink-0 rounded-xl bg-white/15 hover:bg-white/25 border border-white/20 px-2.5 py-1.5 text-[11px] font-bold text-white inline-flex items-center gap-1">' +
-              l.getIcon('logout', 13) + '<span>Keluar</span>' +
-            '</button>' +
           '</div>' +
         '</section>' +
 
-        // Kartu Ringkasan Kehadiran (Progress Ring) + Status Iuran Kas
-        '<div class="grid grid-cols-1 md:grid-cols-2 gap-3.5">' +
-          '<section class="card-soft rounded-3xl bg-white border border-slate-200/80 p-4 shadow-sm flex items-center gap-4">' +
-            renderProgressRingSvg(att.pct) +
-            '<div class="min-w-0 flex-1">' +
-              '<div class="text-xs font-bold uppercase text-slate-400">Kehadiran Anda</div>' +
-              '<div class="text-base font-extrabold text-slate-900 mt-0.5">' + att.hadir + ' dari ' + att.total + ' Kegiatan</div>' +
-              '<p class="text-xs text-slate-500 mt-0.5">Izin/Sakit: ' + att.izinSakit + ' kali • Lihat rekap resmi &amp; leaderboard di tab Kehadiran.</p>' +
-              '<button type="button" class="mt-2 text-xs font-bold text-blue-600 hover:underline btn-jump-tab" data-tab="kehadiran">Buka Rekap Kehadiran →</button>' +
+        // Kartu Ringkasan Kehadiran (Progress Ring) + Status Iuran Kas — berdampingan selaras dashboard
+        '<div class="grid grid-cols-2 gap-2.5 sm:gap-3.5">' +
+          '<section class="card-soft rounded-3xl bg-white border border-slate-200/80 p-3 sm:p-4 shadow-sm flex flex-col sm:flex-row items-center gap-2 sm:gap-4 text-center sm:text-left">' +
+            renderProgressRingSvg(att.pct, true) +
+            '<div class="min-w-0 flex-1 w-full">' +
+              '<div class="text-[10px] sm:text-xs font-bold uppercase text-slate-400">Kehadiran</div>' +
+              '<div class="text-xs sm:text-base font-extrabold text-slate-900 mt-0.5">' + att.hadir + '/' + att.total + ' Kegiatan</div>' +
+              '<button type="button" class="mt-1 sm:mt-2 text-[10px] sm:text-xs font-bold text-blue-600 hover:underline btn-jump-tab" data-tab="kehadiran">Rekap &amp; Leaderboard →</button>' +
             '</div>' +
           '</section>' +
 
-          '<section class="card-soft rounded-3xl bg-white border border-slate-200/80 p-4 shadow-sm flex flex-col justify-between gap-2">' +
-            '<div class="flex items-start justify-between gap-2">' +
-              '<div>' +
-                '<div class="text-xs font-bold uppercase text-slate-400">Status Iuran Kas (' + c.escapeHtml(iuran.curYm) + ')</div>' +
-                '<div class="mt-1.5"><span class="badge ' + iuran.badgeClass + ' text-xs font-extrabold">' + c.escapeHtml(iuran.status) + '</span></div>' +
-              '</div>' +
-              '<div class="text-right">' +
-                '<div class="text-[11px] text-slate-400">Iuran/Bulan</div>' +
-                '<div class="text-sm font-extrabold text-slate-800">' + c.escapeHtml(c.formatRupiah(iuran.nominalBulanan)) + '</div>' +
-              '</div>' +
+          '<section class="card-soft rounded-3xl bg-white border border-slate-200/80 p-3 sm:p-4 shadow-sm flex flex-col justify-between gap-2 text-center sm:text-left items-center sm:items-stretch">' +
+            '<div>' +
+              '<div class="text-[10px] sm:text-xs font-bold uppercase text-slate-400">Iuran Kas (' + c.escapeHtml(iuran.curYm) + ')</div>' +
+              '<div class="mt-1.5"><span class="badge ' + iuran.badgeClass + ' text-[10px] sm:text-xs font-extrabold">' + c.escapeHtml(iuran.status) + '</span></div>' +
+              '<div class="text-[10px] sm:text-xs text-slate-500 mt-1">' + c.escapeHtml(c.formatRupiah(iuran.nominalBulanan)) + '/bulan</div>' +
             '</div>' +
-            '<p class="text-xs text-slate-500">' +
-              (iuran.status === 'LUNAS'
-                ? 'Terima kasih atas kontribusi kas MGMP Rayon 2 bulan ini.'
-                : (iuran.status === 'BELUM WAJIB'
-                    ? 'Anda termasuk kategori belum wajib iuran pada bulan berjalan.'
-                    : 'Tunggakan tercatat: ' + Math.max(1, iuran.tunggakanBulan) + ' bulan. Cek transparansi di tab Keuangan.')) +
-            '</p>' +
-            '<div><button type="button" class="text-xs font-bold text-blue-600 hover:underline btn-jump-tab" data-tab="keuangan">Lihat Transparansi Kas →</button></div>' +
+            '<button type="button" class="mt-1 sm:mt-2 text-[10px] sm:text-xs font-bold text-blue-600 hover:underline btn-jump-tab" data-tab="keuangan">Transparansi Kas →</button>' +
           '</section>' +
         '</div>' +
 
-        // Papan Informasi & Kolom Kanan (Kotak Saran + 10 Riwayat Kunjungan)
+        // Papan Informasi (bertema senada header) + Tombol Kotak Saran kecil + 10 Riwayat Kunjungan
         '<div class="grid grid-cols-1 lg:grid-cols-3 gap-4">' +
-          '<section class="lg:col-span-2 card-soft rounded-3xl bg-white border border-slate-200/80 p-4 sm:p-5 shadow-sm flex flex-col gap-3">' +
+          '<section class="lg:col-span-2 rounded-3xl bg-gradient-to-br from-blue-50 via-sky-50 to-indigo-100 border border-blue-200/90 p-4 sm:p-5 shadow-sm flex flex-col gap-3">' +
             '<div class="flex items-center justify-between gap-2">' +
-              '<div>' +
-                '<h2 class="text-sm sm:text-base font-extrabold text-slate-900">Papan Informasi SIGMA R-2</h2>' +
-                '<p class="text-xs text-slate-500">Pengumuman resmi pengurus dan saran guru yang telah dipublikasikan.</p>' +
+              '<h2 class="text-sm sm:text-base font-extrabold text-blue-950">Papan Informasi SIGMA R-2</h2>' +
+              '<div class="flex items-center gap-1.5 shrink-0">' +
+                '<span class="badge badge-blue text-[11px]">' + papanItems.length + ' Info</span>' +
+                '<button type="button" id="btn-open-kotak-saran" class="rounded-xl bg-white/80 hover:bg-white border border-blue-200 text-blue-700 text-[11px] font-bold px-2.5 py-1.5 inline-flex items-center gap-1">' +
+                  l.getIcon('message', 12) + '<span>Kirim Saran</span>' +
+                '</button>' +
               '</div>' +
-              '<span class="badge badge-blue text-[11px]">' + papanItems.length + ' Info</span>' +
             '</div>' +
             '<div class="flex flex-col gap-2.5">' + papanHtml + '</div>' +
           '</section>' +
 
-          '<div class="flex flex-col gap-4">' +
-            // Kotak Saran Guru
-            '<section class="card-soft rounded-3xl bg-white border border-slate-200/80 p-4 shadow-sm">' +
-              '<h2 class="text-sm font-extrabold text-slate-900">Kotak Saran &amp; Masukan</h2>' +
-              '<p class="text-xs text-slate-500 mt-0.5 mb-2.5">Sampaikan usulan materi, jadwal, atau masukan bagi pengurus. Mendukung antrean offline.</p>' +
-              '<form id="form-portal-saran" class="flex flex-col gap-2.5">' +
-                '<input id="saran-judul" class="input-field text-xs" maxlength="100" required placeholder="Judul singkat saran/masukan...">' +
-                '<textarea id="saran-isi" class="textarea-field text-xs" rows="3" maxlength="600" required placeholder="Tulis saran atau masukan Anda di sini..."></textarea>' +
-                '<button type="submit" id="btn-kirim-saran" class="btn-primary text-xs py-2 w-full">Kirim Saran ke Pengurus</button>' +
-              '</form>' +
-            '</section>' +
-
-            // 10 Riwayat Kunjungan Terbaru
-            '<section class="card-soft rounded-3xl bg-white border border-slate-200/80 p-4 shadow-sm">' +
-              '<div class="flex items-center justify-between gap-2 mb-2">' +
-                '<h2 class="text-sm font-extrabold text-slate-900">10 Riwayat Kunjungan</h2>' +
-                '<span class="badge badge-slate text-[10px]">Terbaru</span>' +
-              '</div>' +
-              '<div class="flex flex-col">' + visitsHtml + '</div>' +
-            '</section>' +
-          '</div>' +
+          // 10 Riwayat Kunjungan Terbaru
+          '<section class="card-soft rounded-3xl bg-white border border-slate-200/80 p-4 shadow-sm">' +
+            '<div class="flex items-center justify-between gap-2 mb-2">' +
+              '<h2 class="text-sm font-extrabold text-slate-900">10 Riwayat Kunjungan</h2>' +
+              '<span class="badge badge-slate text-[10px]">Terbaru</span>' +
+            '</div>' +
+            '<div class="flex flex-col">' + visitsHtml + '</div>' +
+          '</section>' +
         '</div>' +
 
         renderPjFooterBar('portal') +
@@ -960,6 +955,13 @@
     var outBtn = document.getElementById('btn-portal-top-logout');
     if (outBtn) outBtn.addEventListener('click', handleLogout);
 
+    var maskotEl = document.getElementById('portal-maskot-img');
+    if (maskotEl) {
+      maskotEl.onerror = function () {
+        if (this.src !== c.DEFAULT_ASSETS.maskot) this.src = c.DEFAULT_ASSETS.maskot;
+      };
+    }
+
     var jumpBtns = main.querySelectorAll('.btn-jump-tab');
     for (var j = 0; j < jumpBtns.length; j++) {
       jumpBtns[j].addEventListener('click', function () {
@@ -967,44 +969,69 @@
       });
     }
 
-    var saranForm = document.getElementById('form-portal-saran');
-    if (saranForm) {
-      saranForm.addEventListener('submit', function (evt) {
-        evt.preventDefault();
-        var judul = ((document.getElementById('saran-judul') || {}).value || '').trim();
-        var isi = ((document.getElementById('saran-isi') || {}).value || '').trim();
-        if (!judul || !isi) {
-          c.showToast('Judul dan isi saran wajib diisi.', 'warning');
-          return;
-        }
-        var payload = {
-          tipe: 'SARAN',
-          judul: judul,
-          isiPesan: isi,
-          idGuru: getCurrentGuruId(),
-          namaPengirim: getCurrentGuruName()
-        };
-        var btn = document.getElementById('btn-kirim-saran');
-        c.withSubmitLock('kirim-saran', btn, function () {
-          if (global.navigator && global.navigator.onLine === false) {
-            return enqueuePortalAction('savePesan', payload).then(function () {
-              saranForm.reset();
-              c.showToast('Sedang offline. Saran dimasukkan ke antrean sinkronisasi perangkat.', 'info', 3600);
-            });
+    var saranBtn = document.getElementById('btn-open-kotak-saran');
+    if (saranBtn) saranBtn.addEventListener('click', openKotakSaranModal);
+  }
+
+  /* Kotak Saran & Masukan — tombol kecil di Papan Informasi yang membuka
+   * form penuh dalam modal, agar halaman utama Portal tetap ringkas. */
+  function openKotakSaranModal() {
+    var c = Core();
+    var l = Layout();
+
+    var modalId = l.openModal({
+      id: 'modal-portal-saran',
+      title: 'Kotak Saran & Masukan',
+      subtitle: 'Sampaikan usulan bagi pengurus. Mendukung antrean offline.',
+      size: 'md',
+      bodyHtml:
+        '<form id="form-portal-saran" class="flex flex-col gap-2.5">' +
+          '<input id="saran-judul" class="input-field text-xs" maxlength="100" required placeholder="Judul singkat saran/masukan...">' +
+          '<textarea id="saran-isi" class="textarea-field text-xs" rows="4" maxlength="600" required placeholder="Tulis saran atau masukan Anda di sini..."></textarea>' +
+        '</form>',
+      footerHtml:
+        '<button type="button" class="btn-secondary" data-modal-close="modal-portal-saran">Batal</button>' +
+        '<button type="submit" form="form-portal-saran" id="btn-kirim-saran" class="btn-primary">Kirim Saran</button>',
+      onMount: function (el) {
+        var saranForm = el.querySelector('#form-portal-saran');
+        if (!saranForm) return;
+        saranForm.addEventListener('submit', function (evt) {
+          evt.preventDefault();
+          var judul = ((el.querySelector('#saran-judul') || {}).value || '').trim();
+          var isi = ((el.querySelector('#saran-isi') || {}).value || '').trim();
+          if (!judul || !isi) {
+            c.showToast('Judul dan isi saran wajib diisi.', 'warning');
+            return;
           }
-          return c.request('savePesan', payload, { scope: SCOPE, timeoutMs: 30000, noRetry: true }).then(function (res) {
-            if (!res || !res.ok) {
+          var payload = {
+            tipe: 'SARAN',
+            judul: judul,
+            isiPesan: isi,
+            idGuru: getCurrentGuruId(),
+            namaPengirim: getCurrentGuruName()
+          };
+          var btn = el.querySelector('#btn-kirim-saran');
+          c.withSubmitLock('kirim-saran', btn, function () {
+            if (global.navigator && global.navigator.onLine === false) {
               return enqueuePortalAction('savePesan', payload).then(function () {
-                saranForm.reset();
-                c.showToast('Koneksi tidak stabil. Saran disimpan ke antrean kirim otomatis.', 'warning', 3800);
+                l.closeModal(modalId);
+                c.showToast('Sedang offline. Saran dimasukkan ke antrean sinkronisasi perangkat.', 'info', 3600);
               });
             }
-            saranForm.reset();
-            c.showToast('Terima kasih! Saran Anda berhasil dikirim ke pengurus.', 'success', 3000);
+            return c.request('savePesan', payload, { scope: SCOPE, timeoutMs: 30000, noRetry: true }).then(function (res) {
+              if (!res || !res.ok) {
+                return enqueuePortalAction('savePesan', payload).then(function () {
+                  l.closeModal(modalId);
+                  c.showToast('Koneksi tidak stabil. Saran disimpan ke antrean kirim otomatis.', 'warning', 3800);
+                });
+              }
+              l.closeModal(modalId);
+              c.showToast('Terima kasih! Saran Anda berhasil dikirim ke pengurus.', 'success', 3000);
+            });
           });
         });
-      });
-    }
+      }
+    });
   }
 
   /* ========================================================================
@@ -1019,44 +1046,56 @@
       return st !== 'ARSIP' && st !== 'HAPUS';
     });
 
-    var katSet = {};
-    var tipeKelasSet = {};
+    var bucketCount = { ALL: activeDocs.length, PERANGKAT_AJAR: 0, BANK_SOAL: 0, DOKUMEN: 0 };
     for (var i = 0; i < activeDocs.length; i++) {
-      var kt = getField(activeDocs[i], ['Kategori', 'kategori'], 'Umum');
-      var tk = getField(activeDocs[i], ['Kelas_Jenjang', 'kelas', 'Tipe_Dokumen', 'tipeDokumen'], 'Umum');
-      if (kt) katSet[kt] = true;
-      if (tk) tipeKelasSet[tk] = true;
+      var b = classifyDokumenBucket(getField(activeDocs[i], ['Kategori', 'kategori'], ''));
+      bucketCount[b] = (bucketCount[b] || 0) + 1;
     }
 
     var q = state.dokSearch.trim().toLowerCase();
     var filtered = activeDocs.filter(function (d) {
       var kt = getField(d, ['Kategori', 'kategori'], 'Umum');
-      var tk = getField(d, ['Kelas_Jenjang', 'kelas', 'Tipe_Dokumen', 'tipeDokumen'], 'Umum');
-      if (state.dokKategori !== 'ALL' && kt !== state.dokKategori) return false;
-      if (state.dokTipeKelas !== 'ALL' && tk !== state.dokTipeKelas) return false;
+      if (state.dokKategori !== 'ALL' && classifyDokumenBucket(kt) !== state.dokKategori) return false;
       if (!q) return true;
       var hay = (
         getField(d, ['Judul', 'judul', 'Nama_Dokumen'], '') + ' ' +
-        kt + ' ' + tk + ' ' +
+        kt + ' ' +
         getField(d, ['Deskripsi', 'deskripsi', 'Ringkasan'], '') + ' ' +
-        getField(d, ['Pengunggah', 'pengunggah'], '')
+        getField(d, ['Nama_Pembuat', 'namaPembuat', 'Pengunggah', 'pengunggah'], '')
       ).toLowerCase();
       return hay.indexOf(q) !== -1;
     }).slice().sort(function (a, b) {
       return String(getField(b, ['Waktu_WIB', 'waktuWIB', 'Tanggal_WIB'], '')).localeCompare(String(getField(a, ['Waktu_WIB', 'waktuWIB', 'Tanggal_WIB'], '')));
     });
 
+    var sliderOpts = [
+      { key: 'ALL', label: 'Semua' },
+      { key: 'PERANGKAT_AJAR', label: 'Perangkat Ajar' },
+      { key: 'BANK_SOAL', label: 'Bank Soal' },
+      { key: 'DOKUMEN', label: 'Dokumen' }
+    ];
+    var sliderHtml = sliderOpts.map(function (o) {
+      var active = state.dokKategori === o.key;
+      return (
+        '<button type="button" class="btn-dok-filter flex-1 rounded-xl px-2.5 py-2 text-[11px] sm:text-xs font-bold transition ' +
+          (active ? 'bg-blue-600 text-white shadow-sm' : 'bg-transparent text-slate-500 hover:text-slate-800') +
+          '" data-bucket="' + o.key + '">' + o.label + ' (' + (bucketCount[o.key] || 0) + ')' +
+        '</button>'
+      );
+    }).join('');
+
     var cardsHtml = filtered.length === 0
-      ? l.renderEmptyState({ title: 'Dokumen Tidak Ditemukan', description: 'Ubah kata kunci atau filter kategori/kelas untuk melihat dokumen lain.' })
+      ? l.renderEmptyState({ title: 'Dokumen Tidak Ditemukan', description: 'Ubah kata kunci atau kategori untuk melihat dokumen lain.' })
       : filtered.map(function (d, idx) {
           var id = getField(d, ['ID_Pustaka', 'idPustaka', 'ID_Dokumen', 'id'], String(idx));
           var judul = getField(d, ['Judul', 'judul', 'Nama_Dokumen'], 'Dokumen SIGMA R-2');
           var kat = getField(d, ['Kategori', 'kategori'], 'Umum');
-          var kelas = getField(d, ['Kelas_Jenjang', 'kelas'], '');
-          var tipe = String(getField(d, ['Tipe_Dokumen', 'tipeDokumen', 'Tipe'], 'FILE_DRIVE')).toUpperCase();
+          var sumberFile = String(getField(d, ['Sumber_File', 'sumberFile'], 'FILE_DRIVE')).toUpperCase();
           var desk = getField(d, ['Deskripsi', 'deskripsi', 'Ringkasan'], '');
           var wkt = c.formatTanggalWIB(getField(d, ['Waktu_WIB', 'waktuWIB', 'Tanggal_WIB'], ''), { shortMonth: true });
-          var isTeksArsip = tipe === 'TEKS_ARSIP' || (!buildDrivePreviewUrl(d) && !!getField(d, ['Isi_Teks', 'isiTeks', 'Ringkasan', 'Deskripsi'], ''));
+          var namaPembuat = getField(d, ['Nama_Pembuat', 'namaPembuat'], '');
+          var noWaPembuat = getField(d, ['No_WA_Pembuat', 'noWaPembuat'], '');
+          var isTeksArsip = sumberFile === 'TEKS_ARSIP' || (!buildDrivePreviewUrl(d) && !!getField(d, ['Isi_Teks', 'isiTeks', 'Ringkasan', 'Deskripsi'], ''));
 
           var actionsHtml = isTeksArsip
             ? '<button type="button" class="btn-primary text-xs px-3.5 py-1.5 btn-read-arsip" data-doc-id="' + c.escapeHtml(id) + '">Baca Ringkasan</button>'
@@ -1065,18 +1104,30 @@
               '<a href="' + c.escapeHtml(buildDriveDownloadUrl(d) || '#') + '" target="_blank" rel="noopener noreferrer" class="btn-primary text-xs px-3 py-1.5 inline-flex items-center gap-1">' + l.getIcon('download', 13) + '<span>Unduh</span></a>'
             );
 
+          var waUrl = noWaPembuat ? c.formatWhatsAppUrl(noWaPembuat, 'Halo Bapak/Ibu ' + namaPembuat + ', izin bertanya mengenai dokumen "' + judul + '" di Portal SIGMA R-2.') : '';
+          var pembuatLine = namaPembuat
+            ? (
+              '<div class="flex items-center justify-between gap-2 mt-2 pt-2 border-t border-slate-200/70">' +
+                '<div class="text-[11px] text-slate-500 min-w-0 truncate"><span class="font-bold text-slate-700">' + c.escapeHtml(namaPembuat) + '</span></div>' +
+                (waUrl
+                  ? '<a href="' + c.escapeHtml(waUrl) + '" target="_blank" rel="noopener noreferrer" class="shrink-0 text-[11px] font-bold text-emerald-600 hover:underline inline-flex items-center gap-1">' + l.getIcon('whatsapp', 11) + '<span>WA</span></a>'
+                  : '') +
+              '</div>'
+            )
+            : '';
+
           return (
             '<article class="rounded-2xl bg-slate-50/90 border border-slate-200/80 p-3.5 flex flex-col justify-between gap-2.5">' +
               '<div>' +
                 '<div class="flex items-center gap-1.5 flex-wrap">' +
                   '<span class="badge ' + (isTeksArsip ? 'badge-amber' : 'badge-blue') + ' text-[10px]">' + c.escapeHtml(kat) + '</span>' +
-                  (kelas ? '<span class="badge badge-slate text-[10px]">' + c.escapeHtml(kelas) + '</span>' : '') +
                   '<span class="text-[10px] text-slate-400 ml-auto">' + c.escapeHtml(wkt) + '</span>' +
                 '</div>' +
                 '<h3 class="text-sm font-extrabold text-slate-900 mt-1.5 break-words">' + c.escapeHtml(judul) + '</h3>' +
                 (desk ? '<p class="text-xs text-slate-600 mt-1 line-clamp-2 break-words">' + c.escapeHtml(desk) + '</p>' : '') +
+                pembuatLine +
               '</div>' +
-              '<div class="flex items-center justify-end gap-2 pt-2 border-t border-slate-200/70 flex-wrap">' +
+              '<div class="flex items-center justify-end gap-2 pt-2 flex-wrap">' +
                 actionsHtml +
               '</div>' +
             '</article>'
@@ -1085,28 +1136,12 @@
 
     main.innerHTML =
       '<div class="flex flex-col gap-4">' +
-        '<div>' +
-          '<h1 class="text-lg sm:text-xl font-extrabold text-slate-900">Dokumen &amp; Ruang Pustaka</h1>' +
-          '<p class="text-xs text-slate-500">Perangkat ajar, bank soal, surat resmi, dan ringkasan notulensi MGMP Rayon 2.</p>' +
-        '</div>' +
+        '<h1 class="text-lg sm:text-xl font-extrabold text-slate-900">Dokumen &amp; Ruang Pustaka</h1>' +
 
-        // 3 Filter Dokumen
-        '<section class="card-soft rounded-3xl bg-white border border-slate-200/80 p-4 shadow-sm">' +
-          '<div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">' +
-            '<input id="dok-filter-search" type="search" class="input-field text-xs" value="' + c.escapeHtml(state.dokSearch) + '" placeholder="1. Cari judul, materi, pengunggah...">' +
-            '<select id="dok-filter-kat" class="select-field text-xs">' +
-              '<option value="ALL">2. Semua Kategori</option>' +
-              Object.keys(katSet).sort().map(function (k) {
-                return '<option value="' + c.escapeHtml(k) + '"' + (state.dokKategori === k ? ' selected' : '') + '>' + c.escapeHtml(k) + '</option>';
-              }).join('') +
-            '</select>' +
-            '<select id="dok-filter-tipe" class="select-field text-xs">' +
-              '<option value="ALL">3. Semua Kelas / Tipe</option>' +
-              Object.keys(tipeKelasSet).sort().map(function (k) {
-                return '<option value="' + c.escapeHtml(k) + '"' + (state.dokTipeKelas === k ? ' selected' : '') + '>' + c.escapeHtml(k) + '</option>';
-              }).join('') +
-            '</select>' +
-          '</div>' +
+        // Filter: pencarian bebas + slider 3 kategori
+        '<section class="card-soft rounded-3xl bg-white border border-slate-200/80 p-3 sm:p-4 shadow-sm flex flex-col gap-2.5">' +
+          '<input id="dok-filter-search" type="search" class="input-field text-xs" value="' + c.escapeHtml(state.dokSearch) + '" placeholder="Cari judul, materi, atau pembuat dokumen...">' +
+          '<div class="flex items-center gap-1 bg-slate-100 rounded-xl p-1 overflow-x-auto">' + sliderHtml + '</div>' +
         '</section>' +
 
         '<section class="card-soft rounded-3xl bg-white border border-slate-200/80 p-4 sm:p-5 shadow-sm">' +
@@ -1121,10 +1156,14 @@
 
     var searchEl = document.getElementById('dok-filter-search');
     if (searchEl) searchEl.addEventListener('input', function () { state.dokSearch = this.value; renderTabDokumen(main); });
-    var katEl = document.getElementById('dok-filter-kat');
-    if (katEl) katEl.addEventListener('change', function () { state.dokKategori = this.value; renderTabDokumen(main); });
-    var tipeEl = document.getElementById('dok-filter-tipe');
-    if (tipeEl) tipeEl.addEventListener('change', function () { state.dokTipeKelas = this.value; renderTabDokumen(main); });
+
+    var bucketBtns = main.querySelectorAll('.btn-dok-filter');
+    for (var bk = 0; bk < bucketBtns.length; bk++) {
+      bucketBtns[bk].addEventListener('click', function () {
+        state.dokKategori = this.getAttribute('data-bucket');
+        renderTabDokumen(main);
+      });
+    }
 
     var readBtns = main.querySelectorAll('.btn-read-arsip');
     for (var r = 0; r < readBtns.length; r++) {
@@ -1232,10 +1271,7 @@
 
     main.innerHTML =
       '<div class="flex flex-col gap-4">' +
-        '<div>' +
-          '<h1 class="text-lg sm:text-xl font-extrabold text-slate-900">Transparansi Keuangan Rayon 2</h1>' +
-          '<p class="text-xs text-slate-500">Ringkasan saldo kas, status pelunasan iuran pribadi, dan 10 transaksi terakhir.</p>' +
-        '</div>' +
+        '<h1 class="text-lg sm:text-xl font-extrabold text-slate-900">Transparansi Keuangan Rayon 2</h1>' +
 
         // 3 Kartu KPI Saldo
         '<div class="grid grid-cols-1 sm:grid-cols-3 gap-3">' +
@@ -1258,7 +1294,6 @@
           '<div class="flex items-center justify-between gap-2 flex-wrap mb-3">' +
             '<div>' +
               '<h2 class="text-sm sm:text-base font-extrabold text-slate-900">Status Iuran Pribadi Tahun ' + c.escapeHtml(String(tahunIni)) + '</h2>' +
-              '<p class="text-xs text-slate-500">Pembaruan status pelunasan tercatat oleh Bendahara Rayon 2.</p>' +
             '</div>' +
             '<span class="badge ' + iuran.badgeClass + ' text-xs font-extrabold">' + c.escapeHtml(iuran.status) + '</span>' +
           '</div>' +
@@ -1337,10 +1372,7 @@
     main.innerHTML =
       '<div class="flex flex-col gap-4">' +
         '<div class="flex items-start justify-between gap-2 flex-wrap">' +
-          '<div>' +
-            '<h1 class="text-lg sm:text-xl font-extrabold text-slate-900">Rekap Kehadiran &amp; Leaderboard</h1>' +
-            '<p class="text-xs text-slate-500">Riwayat presensi pribadi, dokumen resmi ber-Kop SIGMA R-2, dan Top 5 Disiplin Waktu.</p>' +
-          '</div>' +
+          '<h1 class="text-lg sm:text-xl font-extrabold text-slate-900">Rekap Kehadiran &amp; Leaderboard</h1>' +
           '<div class="flex items-center gap-2 flex-wrap">' +
             '<button type="button" id="btn-portal-print-pdf" class="btn-secondary text-xs px-3.5 py-2 inline-flex items-center gap-1.5">' +
               l.getIcon('print', 14) + '<span>Cetak / PDF</span>' +
@@ -1366,7 +1398,6 @@
             '<div class="flex items-center justify-between gap-2 mb-3">' +
               '<div>' +
                 '<h2 class="text-sm sm:text-base font-extrabold text-slate-900">Leaderboard Top 5 Kehadiran</h2>' +
-                '<p class="text-xs text-slate-500">Peringkat kehadiran terbanyak &amp; ketepatan waktu (satuan MENIT).</p>' +
               '</div>' +
               '<span class="badge badge-amber text-[10px] font-bold">TOP 5</span>' +
             '</div>' +
