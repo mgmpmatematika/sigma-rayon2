@@ -51,6 +51,7 @@
     kegiatanList: [],
     logsList: [],
     kunjunganList: [],
+    kunjunganStats: null,
 
     // Filter UI
     pengurusSearch: '',
@@ -744,29 +745,34 @@
     }).join('');
   }
 
+  /* Kartu tombol ringkas Tab Akses: hanya ikon + judul + 1 baris status;
+   * seluruh form/konten detail disembunyikan di balik modal saat tombol dipilih. */
+  function renderAksesActionButton(l, opts) {
+    return (
+      '<button type="button" id="' + opts.id + '" class="rounded-2xl bg-slate-50 hover:bg-slate-100 border border-slate-200/80 p-3.5 flex items-center gap-3 text-left transition">' +
+        '<span class="shrink-0 w-10 h-10 rounded-xl bg-white border border-slate-200 flex items-center justify-center text-slate-600">' + l.getIcon(opts.icon, 18) + '</span>' +
+        '<span class="min-w-0 flex-1">' +
+          '<span class="block text-xs sm:text-sm font-extrabold text-slate-900">' + opts.title + '</span>' +
+          '<span class="block text-[11px] text-slate-500 mt-0.5 truncate">' + opts.subtitle + '</span>' +
+        '</span>' +
+        '<span class="shrink-0 text-slate-400 text-lg leading-none">&rsaquo;</span>' +
+      '</button>'
+    );
+  }
+
   function renderTabAkses(main) {
     var c = Core();
     var l = Layout();
-    var masaTenggang = c.parseSheetNumber(getSetting('masaTenggangTanggal', 10), 10);
-    var toleransiBulan = c.parseSheetNumber(getSetting('toleransiBulan', 0), 0);
-    var allowBelumWajib = c.toBool(getSetting('allowPortalForBelumWajib', true));
-    var soundMuted = c.isSoundMuted();
 
-    var guruAktifOptions = state.guruList.filter(function (g) {
-      return String(getField(g, ['Status_Aktif', 'statusAktif'], 'AKTIF')).toUpperCase() === 'AKTIF';
-    }).map(function (g) {
-      var id = getField(g, ['ID_Guru', 'idGuru'], '');
-      var nm = getField(g, ['Nama_Gelar', 'namaGelar'], 'Guru');
-      return '<option value="' + c.escapeHtml(id) + '">' + c.escapeHtml(nm) + '</option>';
-    }).join('');
+    var pengurusCount = state.guruList.filter(function (g) {
+      return String(getField(g, ['Jabatan', 'jabatan'], '')).toUpperCase() !== 'ANGGOTA' &&
+        String(getField(g, ['Status_Aktif', 'statusAktif'], 'AKTIF')).toUpperCase() === 'AKTIF';
+    }).length;
 
     main.innerHTML =
       '<div class="flex flex-col gap-4">' +
         '<div class="flex items-center justify-between gap-2 flex-wrap">' +
-          '<div>' +
-            '<h1 class="text-lg sm:text-xl font-extrabold text-slate-900">Akses &amp; Keamanan Sistem</h1>' +
-            '<p class="text-xs text-slate-500">Kontrol kredensial 5 modul, whitelist pengurus, syarat Portal, serta backup/restore aman.</p>' +
-          '</div>' +
+          '<h1 class="text-lg sm:text-xl font-extrabold text-slate-900">Akses &amp; Keamanan Sistem</h1>' +
           '<div class="flex items-center gap-2">' +
             '<span class="badge ' + (state.systemActivated ? 'badge-emerald' : 'badge-amber') + ' text-xs font-bold">' +
               (state.systemActivated ? 'Sistem Aktif' : 'Belum Aktif') +
@@ -779,133 +785,394 @@
 
         (!state.systemActivated ? renderActivationWizardCard() : '') +
 
-        // Kredensial Modul & Ganti Password Ketua
-        '<div class="grid grid-cols-1 lg:grid-cols-2 gap-4">' +
-          '<section class="card-soft rounded-3xl bg-white border border-slate-200/80 p-4 sm:p-5 shadow-sm">' +
-            '<h2 class="text-sm sm:text-base font-extrabold text-slate-900">Ganti Kata Sandi Ketua</h2>' +
-            '<p class="text-xs text-slate-500 mt-0.5 mb-3">Minimal 8 karakter. Mengganti sandi otomatis memperbarui versi token sesi Ketua.</p>' +
-            '<form id="form-change-ketua-pw" class="flex flex-col gap-2.5">' +
-              '<div><label class="form-label" for="pw-ketua-old">Kata Sandi Lama</label><input id="pw-ketua-old" type="password" class="input-field" required autocomplete="current-password"></div>' +
-              '<div><label class="form-label" for="pw-ketua-new">Kata Sandi Baru (min. 8 karakter)</label><input id="pw-ketua-new" type="password" class="input-field" minlength="8" required autocomplete="new-password"></div>' +
-              '<div><label class="form-label" for="pw-ketua-conf">Konfirmasi Sandi Baru</label><input id="pw-ketua-conf" type="password" class="input-field" minlength="8" required autocomplete="new-password"></div>' +
-              '<div class="pt-1"><button type="submit" id="btn-save-ketua-pw" class="btn-primary text-xs px-4 py-2">Perbarui Sandi Ketua</button></div>' +
-            '</form>' +
-          '</section>' +
-
-          '<section class="card-soft rounded-3xl bg-white border border-slate-200/80 p-4 sm:p-5 shadow-sm">' +
-            '<h2 class="text-sm sm:text-base font-extrabold text-slate-900">Kredensial 4 Modul Pengurus</h2>' +
-            '<p class="text-xs text-slate-500 mt-0.5 mb-3">Isi hanya modul yang ingin diganti kode aksesnya; biarkan kosong jika tetap memakai kode lama.</p>' +
-            '<form id="form-save-credentials" class="flex flex-col gap-2.5">' +
-              '<div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">' +
-                '<div><label class="form-label" for="cred-sekretaris">Kode Sekretaris</label><input id="cred-sekretaris" type="password" class="input-field" placeholder="Kosongkan jika tetap"></div>' +
-                '<div><label class="form-label" for="cred-bendahara">Kode Bendahara</label><input id="cred-bendahara" type="password" class="input-field" placeholder="Kosongkan jika tetap"></div>' +
-                '<div><label class="form-label" for="cred-pustaka">Kode Pustaka</label><input id="cred-pustaka" type="password" class="input-field" placeholder="Kosongkan jika tetap"></div>' +
-                '<div><label class="form-label" for="cred-kehadiran">PIN Presensi</label><input id="cred-kehadiran" type="password" class="input-field" placeholder="Kosongkan jika tetap"></div>' +
-              '</div>' +
-              '<div class="pt-1"><button type="submit" id="btn-save-credentials" class="btn-primary text-xs px-4 py-2">Simpan Kredensial Modul</button></div>' +
-            '</form>' +
-          '</section>' +
-        '</div>' +
-
-        // Whitelist Pengurus (Allowed_Modules)
         '<section class="card-soft rounded-3xl bg-white border border-slate-200/80 p-4 sm:p-5 shadow-sm">' +
-          '<div class="flex items-start justify-between gap-2 flex-wrap mb-3">' +
-            '<div>' +
-              '<h2 class="text-sm sm:text-base font-extrabold text-slate-900">Whitelist Hak Akses Pengurus</h2>' +
-              '<p class="text-xs text-slate-500 mt-0.5">Hanya guru berjabatan pengurus aktif yang diizinkan mengakses modul. Anggota diblokir otomatis.</p>' +
-            '</div>' +
-            '<a href="./sekretaris.html" class="btn-secondary text-xs px-3 py-1.5 inline-flex items-center gap-1.5">' +
-              l.getIcon('users', 14) + '<span>Kelola Data Guru di Administrasi Sekretaris</span>' +
-            '</a>' +
+          '<h2 class="text-sm sm:text-base font-extrabold text-slate-900 mb-3">Kredensial &amp; Kebijakan Akses</h2>' +
+          '<div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">' +
+            renderAksesActionButton(l, { id: 'btn-open-pw-ketua', icon: 'lock', title: 'Ganti Kata Sandi Ketua', subtitle: 'Perbarui sandi login akun Ketua' }) +
+            renderAksesActionButton(l, { id: 'btn-open-credentials', icon: 'idCard', title: 'Kredensial 4 Modul Pengurus', subtitle: 'Sekretaris, Bendahara, Pustaka, Presensi' }) +
+            renderAksesActionButton(l, { id: 'btn-open-whitelist', icon: 'users', title: 'Whitelist Hak Akses Pengurus', subtitle: pengurusCount + ' pengurus aktif terdaftar' }) +
+            renderAksesActionButton(l, { id: 'btn-open-portal-policy', icon: 'settings', title: 'Syarat Akses Portal &amp; Preferensi', subtitle: 'Masa tenggang, toleransi kas, suara' }) +
           '</div>' +
-          '<div class="mb-3">' +
-            '<input id="rbac-search-input" type="search" class="input-field" value="' + c.escapeHtml(state.pengurusSearch) + '" placeholder="Cari nama pengurus, jabatan, atau sekolah...">' +
-          '</div>' +
-          '<div id="rbac-list-wrap" class="flex flex-col gap-2.5">' + renderPengurusRbacRows() + '</div>' +
         '</section>' +
 
-        // Syarat Kode Portal, Suara, Rate Limit & Force Logout
-        '<div class="grid grid-cols-1 lg:grid-cols-2 gap-4">' +
-          '<section class="card-soft rounded-3xl bg-white border border-slate-200/80 p-4 sm:p-5 shadow-sm">' +
-            '<h2 class="text-sm sm:text-base font-extrabold text-slate-900">Syarat Akses Portal &amp; Preferensi</h2>' +
-            '<p class="text-xs text-slate-500 mt-0.5 mb-3">Mengatur kelayakan kode 4 digit Portal SIGMA berdasarkan pelunasan iuran kas.</p>' +
-            '<form id="form-portal-policy" class="flex flex-col gap-3">' +
-              '<div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">' +
-                '<div><label class="form-label" for="set-masa-tenggang">Masa Tenggang Tanggal (0–28)</label><input id="set-masa-tenggang" type="number" min="0" max="28" class="input-field" value="' + masaTenggang + '"></div>' +
-                '<div><label class="form-label" for="set-toleransi-bulan">Toleransi Tunggakan Bulan</label><select id="set-toleransi-bulan" class="select-field"><option value="0"' + (toleransiBulan === 0 ? ' selected' : '') + '>0 Bulan (Harus Lunas)</option><option value="1"' + (toleransiBulan === 1 ? ' selected' : '') + '>1 Bulan Toleransi</option></select></div>' +
-              '</div>' +
-              '<label class="inline-flex items-center gap-2 text-xs font-semibold text-slate-700 cursor-pointer">' +
-                '<input id="set-allow-belum-wajib" type="checkbox" class="rounded"' + (allowBelumWajib ? ' checked' : '') + '>' +
-                '<span>Izinkan akses Portal bagi guru berstatus Belum Wajib Kas</span>' +
-              '</label>' +
-              '<div class="flex items-center justify-between gap-2 pt-2 border-t border-slate-100">' +
-                '<label class="inline-flex items-center gap-2 text-xs font-semibold text-slate-700 cursor-pointer">' +
-                  '<input id="toggle-sound-muted" type="checkbox" class="rounded"' + (soundMuted ? ' checked' : '') + '>' +
-                  '<span>Bisukan Efek Suara Aplikasi (Mute)</span>' +
-                '</label>' +
-                '<button type="submit" id="btn-save-portal-policy" class="btn-primary text-xs px-4 py-2">Simpan Aturan</button>' +
-              '</div>' +
-            '</form>' +
-          '</section>' +
-
-          '<section class="card-soft rounded-3xl bg-white border border-slate-200/80 p-4 sm:p-5 shadow-sm flex flex-col justify-between gap-4">' +
-            '<div>' +
-              '<h2 class="text-sm sm:text-base font-extrabold text-slate-900">Buka Kunci Rate-Limit &amp; Keamanan Darurat</h2>' +
-              '<p class="text-xs text-slate-500 mt-0.5 mb-3">Buka blokir login 15 menit bagi guru yang salah memasukkan PIN Portal, atau cabut seluruh sesi aktif secara global.</p>' +
-              '<div class="flex gap-2 flex-wrap sm:flex-nowrap">' +
-                '<select id="rl-guru-select" class="select-field flex-1"><option value="">-- Pilih Guru Aktif --</option>' + guruAktifOptions + '</select>' +
-                '<button type="button" id="btn-reset-rate-limit" class="btn-secondary text-xs px-3.5 py-2 shrink-0">Buka Kunci</button>' +
-              '</div>' +
-            '</div>' +
-            '<div class="rounded-2xl bg-rose-50 border border-rose-200 p-3.5 flex items-center justify-between gap-3 flex-wrap">' +
-              '<div class="min-w-0">' +
-                '<div class="text-xs font-extrabold text-rose-900">Logout Semua Perangkat (Darurat)</div>' +
-                '<div class="text-[11px] text-rose-700 mt-0.5">Menaikkan GLOBAL_TOKEN_VERSION agar seluruh sesi pengurus &amp; Portal wajib login ulang.</div>' +
-              '</div>' +
-              '<button type="button" id="btn-force-logout-all" class="btn-danger text-xs px-3.5 py-2 shrink-0">Cabut Semua Sesi</button>' +
-            '</div>' +
-          '</section>' +
-        '</div>' +
-
-        // Backup, Ekspor Log Arsip, Restore & Safe Scoped Reset
         '<section class="card-soft rounded-3xl bg-white border border-slate-200/80 p-4 sm:p-5 shadow-sm">' +
-          '<h2 class="text-sm sm:text-base font-extrabold text-slate-900">Backup, Restore Snapshot &amp; Safe Scoped Reset</h2>' +
-          '<p class="text-xs text-slate-500 mt-0.5 mb-3">Snapshot standar (skema v1.0.0) mencakup 11 tab operasional tanpa Log Arsip &amp; tanpa kunci rahasia PropertiesService.</p>' +
-          '<div class="grid grid-cols-1 md:grid-cols-3 gap-3">' +
-            '<div class="rounded-2xl bg-slate-50 border border-slate-200/80 p-3.5 flex flex-col justify-between gap-2.5">' +
-              '<div>' +
-                '<div class="text-xs font-extrabold text-slate-900">Backup &amp; Arsip Log</div>' +
-                '<p class="text-[11px] text-slate-600 mt-1">Unduh cadangan JSON rutin bulanan atau ekspor tab Log_Aktivitas_Arsip secara terpisah.</p>' +
-              '</div>' +
-              '<div class="flex flex-col gap-1.5">' +
-                '<button type="button" id="btn-backup-snapshot" class="btn-primary text-xs py-2 w-full">Backup Snapshot 1-Klik (.json)</button>' +
-                '<button type="button" id="btn-export-log-arsip" class="btn-secondary text-xs py-2 w-full">Ekspor Log Arsip (.json)</button>' +
-              '</div>' +
-            '</div>' +
+          '<h2 class="text-sm sm:text-base font-extrabold text-slate-900 mb-3">Keamanan Darurat</h2>' +
+          '<div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">' +
+            renderAksesActionButton(l, { id: 'btn-open-rate-limit', icon: 'shield', title: 'Buka Kunci Rate-Limit', subtitle: 'Buka blokir login 15 menit per-guru' }) +
+            renderAksesActionButton(l, { id: 'btn-open-force-logout', icon: 'logout', title: 'Logout Semua Perangkat', subtitle: 'Cabut seluruh sesi pengurus & Portal' }) +
+          '</div>' +
+        '</section>' +
 
-            '<div class="rounded-2xl bg-blue-50/60 border border-blue-200/80 p-3.5 flex flex-col justify-between gap-2.5">' +
-              '<div>' +
-                '<div class="text-xs font-extrabold text-blue-950">Restore Snapshot Aman (≤ 4 MB)</div>' +
-                '<p class="text-[11px] text-slate-600 mt-1">Validasi penuh di memori, membuat cadangan pra-restore di Backup_Private, lalu tulis ulang aman.</p>' +
-              '</div>' +
-              '<div class="flex flex-col gap-1.5">' +
-                '<input id="input-restore-file" type="file" accept=".json,application/json" class="text-xs text-slate-600 file:mr-2 file:py-1.5 file:px-3 file:rounded-xl file:border-0 file:text-xs file:font-semibold file:bg-white file:text-blue-700 hover:file:bg-blue-50">' +
-                '<button type="button" id="btn-open-restore-modal" class="btn-secondary text-xs py-2 w-full" disabled>Jalankan Restore Snapshot</button>' +
-              '</div>' +
-            '</div>' +
-
-            '<div class="rounded-2xl bg-rose-50/70 border border-rose-200 p-3.5 flex flex-col justify-between gap-2.5">' +
-              '<div>' +
-                '<div class="text-xs font-extrabold text-rose-900">Safe Scoped Reset</div>' +
-                '<p class="text-[11px] text-rose-700 mt-1">Mengosongkan data operasional untuk periode baru dengan opsi mempertahankan Data Guru.</p>' +
-              '</div>' +
-              '<button type="button" id="btn-open-reset-modal" class="btn-danger text-xs py-2 w-full">Buka Opsi Scoped Reset</button>' +
-            '</div>' +
+        '<section class="card-soft rounded-3xl bg-white border border-slate-200/80 p-4 sm:p-5 shadow-sm">' +
+          '<h2 class="text-sm sm:text-base font-extrabold text-slate-900 mb-3">Backup, Restore &amp; Reset Data</h2>' +
+          '<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">' +
+            renderAksesActionButton(l, { id: 'btn-open-backup', icon: 'download', title: 'Backup &amp; Ekspor Log', subtitle: 'Snapshot .json & arsip log terpisah' }) +
+            renderAksesActionButton(l, { id: 'btn-open-restore', icon: 'upload', title: 'Restore Snapshot', subtitle: 'Pulihkan dari file backup (maks. 4 MB)' }) +
+            renderAksesActionButton(l, { id: 'btn-open-reset', icon: 'history', title: 'Safe Scoped Reset', subtitle: 'Kosongkan data operasional periode baru' }) +
           '</div>' +
         '</section>' +
       '</div>';
 
     bindTabAksesEvents();
+  }
+
+  function openGantiPasswordKetuaModal() {
+    var c = Core();
+    var l = Layout();
+    l.openModal({
+      id: 'modal-pw-ketua',
+      title: 'Ganti Kata Sandi Ketua',
+      subtitle: 'Minimal 8 karakter. Mengganti sandi otomatis memperbarui versi token sesi Ketua.',
+      size: 'md',
+      bodyHtml:
+        '<form id="form-change-ketua-pw" class="flex flex-col gap-2.5">' +
+          '<div><label class="form-label" for="pw-ketua-old">Kata Sandi Lama</label><input id="pw-ketua-old" type="password" class="input-field" required autocomplete="current-password"></div>' +
+          '<div><label class="form-label" for="pw-ketua-new">Kata Sandi Baru (min. 8 karakter)</label><input id="pw-ketua-new" type="password" class="input-field" minlength="8" required autocomplete="new-password"></div>' +
+          '<div><label class="form-label" for="pw-ketua-conf">Konfirmasi Sandi Baru</label><input id="pw-ketua-conf" type="password" class="input-field" minlength="8" required autocomplete="new-password"></div>' +
+        '</form>',
+      footerHtml:
+        '<button type="button" class="btn-secondary" data-modal-close="modal-pw-ketua">Batal</button>' +
+        '<button type="submit" form="form-change-ketua-pw" id="btn-save-ketua-pw" class="btn-primary">Perbarui Sandi Ketua</button>',
+      onMount: function () {
+        var pwForm = document.getElementById('form-change-ketua-pw');
+        if (!pwForm) return;
+        pwForm.addEventListener('submit', function (evt) {
+          evt.preventDefault();
+          var oldPw = (document.getElementById('pw-ketua-old') || {}).value || '';
+          var newPw = (document.getElementById('pw-ketua-new') || {}).value || '';
+          var confPw = (document.getElementById('pw-ketua-conf') || {}).value || '';
+          if (newPw.length < 8) { c.showToast('Kata sandi baru minimal 8 karakter.', 'warning'); return; }
+          if (newPw !== confPw) { c.showToast('Konfirmasi sandi baru tidak cocok.', 'warning'); return; }
+          var btn = document.getElementById('btn-save-ketua-pw');
+          c.withSubmitLock('change-ketua-pw', btn, function () {
+            return c.request('changeKetuaPassword', {
+              currentPassword: oldPw,
+              oldPassword: oldPw,
+              newPassword: newPw
+            }, { scope: SCOPE, timeoutMs: 60000, noRetry: true }).then(function (res) {
+              if (!res || !res.ok) {
+                c.showToast((res && res.error && res.error.message) || 'Gagal mengganti kata sandi Ketua.', 'error', 4200);
+                return;
+              }
+              var d = res.data || {};
+              pwForm.reset();
+              l.closeModal('modal-pw-ketua');
+              if (d.sessionToken || d.token) {
+                state.session.token = d.sessionToken || d.token;
+                c.setSession(SCOPE, state.session);
+                c.showToast('Kata sandi Ketua berhasil diperbarui.', 'success', 3000);
+              } else {
+                c.showToast('Kata sandi Ketua diperbarui. Silakan masuk ulang.', 'success', 3500);
+                handleLogout();
+              }
+            });
+          });
+        });
+      }
+    });
+  }
+
+  function openKredensialModulModal() {
+    var c = Core();
+    var l = Layout();
+    l.openModal({
+      id: 'modal-credentials',
+      title: 'Kredensial 4 Modul Pengurus',
+      subtitle: 'Isi hanya modul yang ingin diganti kode aksesnya; biarkan kosong jika tetap memakai kode lama.',
+      size: 'md',
+      bodyHtml:
+        '<form id="form-save-credentials" class="flex flex-col gap-2.5">' +
+          '<div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">' +
+            '<div><label class="form-label" for="cred-sekretaris">Kode Sekretaris</label><input id="cred-sekretaris" type="password" class="input-field" placeholder="Kosongkan jika tetap"></div>' +
+            '<div><label class="form-label" for="cred-bendahara">Kode Bendahara</label><input id="cred-bendahara" type="password" class="input-field" placeholder="Kosongkan jika tetap"></div>' +
+            '<div><label class="form-label" for="cred-pustaka">Kode Pustaka</label><input id="cred-pustaka" type="password" class="input-field" placeholder="Kosongkan jika tetap"></div>' +
+            '<div><label class="form-label" for="cred-kehadiran">PIN Presensi</label><input id="cred-kehadiran" type="password" class="input-field" placeholder="Kosongkan jika tetap"></div>' +
+          '</div>' +
+        '</form>',
+      footerHtml:
+        '<button type="button" class="btn-secondary" data-modal-close="modal-credentials">Batal</button>' +
+        '<button type="submit" form="form-save-credentials" id="btn-save-credentials" class="btn-primary">Simpan Kredensial Modul</button>',
+      onMount: function () {
+        var credForm = document.getElementById('form-save-credentials');
+        if (!credForm) return;
+        credForm.addEventListener('submit', function (evt) {
+          evt.preventDefault();
+          var creds = {};
+          var map = [
+            ['sekretaris', 'cred-sekretaris'],
+            ['bendahara', 'cred-bendahara'],
+            ['pustaka', 'cred-pustaka'],
+            ['kehadiran', 'cred-kehadiran']
+          ];
+          for (var i = 0; i < map.length; i++) {
+            var val = ((document.getElementById(map[i][1]) || {}).value || '').trim();
+            if (val) creds[map[i][0]] = val;
+          }
+          if (Object.keys(creds).length === 0) {
+            c.showToast('Isi minimal satu kode akses modul yang ingin diubah.', 'warning');
+            return;
+          }
+          var btn = document.getElementById('btn-save-credentials');
+          c.withSubmitLock('save-creds', btn, function () {
+            return c.request('saveCredentials', { credentials: creds }, { scope: SCOPE, timeoutMs: 60000, noRetry: true }).then(function (res) {
+              if (!res || !res.ok) {
+                c.showToast((res && res.error && res.error.message) || 'Gagal menyimpan kredensial modul.', 'error', 4000);
+                return;
+              }
+              credForm.reset();
+              l.closeModal('modal-credentials');
+              c.showToast('Kredensial modul pengurus berhasil diperbarui.', 'success', 3000);
+            });
+          });
+        });
+      }
+    });
+  }
+
+  function openWhitelistModal() {
+    var c = Core();
+    var l = Layout();
+    l.openModal({
+      id: 'modal-whitelist',
+      title: 'Whitelist Hak Akses Pengurus',
+      subtitle: 'Hanya guru berjabatan pengurus aktif yang diizinkan mengakses modul. Anggota diblokir otomatis.',
+      size: 'lg',
+      bodyHtml:
+        '<div class="flex flex-col gap-3">' +
+          '<a href="./sekretaris.html" class="btn-secondary text-xs px-3 py-1.5 inline-flex items-center gap-1.5 self-start">' +
+            l.getIcon('users', 14) + '<span>Kelola Data Guru di Administrasi Sekretaris</span>' +
+          '</a>' +
+          '<input id="rbac-search-input" type="search" class="input-field" value="' + c.escapeHtml(state.pengurusSearch) + '" placeholder="Cari nama pengurus, jabatan, atau sekolah...">' +
+          '<div id="rbac-list-wrap" class="flex flex-col gap-2.5 max-h-[55vh] overflow-y-auto">' + renderPengurusRbacRows() + '</div>' +
+        '</div>',
+      footerHtml:
+        '<button type="button" class="btn-secondary" data-modal-close="modal-whitelist">Tutup</button>',
+      onMount: function () {
+        var rbacSearch = document.getElementById('rbac-search-input');
+        if (rbacSearch) {
+          rbacSearch.addEventListener('input', function () {
+            state.pengurusSearch = this.value;
+            var wrap = document.getElementById('rbac-list-wrap');
+            if (wrap) {
+              wrap.innerHTML = renderPengurusRbacRows();
+              bindRbacCardActions();
+            }
+          });
+        }
+        bindRbacCardActions();
+      }
+    });
+  }
+
+  function openPortalPolicyModal() {
+    var c = Core();
+    var l = Layout();
+    var masaTenggang = c.parseSheetNumber(getSetting('masaTenggangTanggal', 10), 10);
+    var toleransiBulan = c.parseSheetNumber(getSetting('toleransiBulan', 0), 0);
+    var allowBelumWajib = c.toBool(getSetting('allowPortalForBelumWajib', true));
+    var soundMuted = c.isSoundMuted();
+
+    l.openModal({
+      id: 'modal-portal-policy',
+      title: 'Syarat Akses Portal & Preferensi',
+      subtitle: 'Mengatur kelayakan kode 4 digit Portal SIGMA berdasarkan pelunasan iuran kas.',
+      size: 'md',
+      bodyHtml:
+        '<form id="form-portal-policy" class="flex flex-col gap-3">' +
+          '<div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">' +
+            '<div><label class="form-label" for="set-masa-tenggang">Masa Tenggang Tanggal (0\u201328)</label><input id="set-masa-tenggang" type="number" min="0" max="28" class="input-field" value="' + masaTenggang + '"></div>' +
+            '<div><label class="form-label" for="set-toleransi-bulan">Toleransi Tunggakan Bulan</label><select id="set-toleransi-bulan" class="select-field"><option value="0"' + (toleransiBulan === 0 ? ' selected' : '') + '>0 Bulan (Harus Lunas)</option><option value="1"' + (toleransiBulan === 1 ? ' selected' : '') + '>1 Bulan Toleransi</option></select></div>' +
+          '</div>' +
+          '<label class="inline-flex items-center gap-2 text-xs font-semibold text-slate-700 cursor-pointer">' +
+            '<input id="set-allow-belum-wajib" type="checkbox" class="rounded"' + (allowBelumWajib ? ' checked' : '') + '>' +
+            '<span>Izinkan akses Portal bagi guru berstatus Belum Wajib Kas</span>' +
+          '</label>' +
+          '<label class="inline-flex items-center gap-2 text-xs font-semibold text-slate-700 cursor-pointer pt-2 border-t border-slate-100">' +
+            '<input id="toggle-sound-muted" type="checkbox" class="rounded"' + (soundMuted ? ' checked' : '') + '>' +
+            '<span>Bisukan Efek Suara Aplikasi (Mute)</span>' +
+          '</label>' +
+        '</form>',
+      footerHtml:
+        '<button type="button" class="btn-secondary" data-modal-close="modal-portal-policy">Batal</button>' +
+        '<button type="submit" form="form-portal-policy" id="btn-save-portal-policy" class="btn-primary">Simpan Aturan</button>',
+      onMount: function () {
+        var soundToggle = document.getElementById('toggle-sound-muted');
+        if (soundToggle) {
+          soundToggle.addEventListener('change', function () {
+            c.setSoundMuted(this.checked);
+            c.showToast(this.checked ? 'Efek suara dimatikan.' : 'Efek suara diaktifkan.', 'info', 2000);
+          });
+        }
+        var policyForm = document.getElementById('form-portal-policy');
+        if (policyForm) {
+          policyForm.addEventListener('submit', function (evt) {
+            evt.preventDefault();
+            var mt = c.clamp(c.parseSheetNumber((document.getElementById('set-masa-tenggang') || {}).value, 10), 0, 28);
+            var tb = c.clamp(c.parseSheetNumber((document.getElementById('set-toleransi-bulan') || {}).value, 0), 0, 1);
+            var abw = !!(document.getElementById('set-allow-belum-wajib') || {}).checked;
+            var btn = document.getElementById('btn-save-portal-policy');
+            savePengaturanEntries([
+              { key: 'masaTenggangTanggal', value: String(mt), tipe: 'number' },
+              { key: 'toleransiBulan', value: String(tb), tipe: 'number' },
+              { key: 'allowPortalForBelumWajib', value: abw ? 'TRUE' : 'FALSE', tipe: 'boolean' }
+            ], btn, 'Aturan syarat kode Portal berhasil disimpan.');
+          });
+        }
+      }
+    });
+  }
+
+  function openRateLimitModal() {
+    var c = Core();
+    var l = Layout();
+    var guruAktifOptions = state.guruList.filter(function (g) {
+      return String(getField(g, ['Status_Aktif', 'statusAktif'], 'AKTIF')).toUpperCase() === 'AKTIF';
+    }).map(function (g) {
+      var id = getField(g, ['ID_Guru', 'idGuru'], '');
+      var nm = getField(g, ['Nama_Gelar', 'namaGelar'], 'Guru');
+      return '<option value="' + c.escapeHtml(id) + '">' + c.escapeHtml(nm) + '</option>';
+    }).join('');
+
+    l.openModal({
+      id: 'modal-rate-limit',
+      title: 'Buka Kunci Rate-Limit',
+      subtitle: 'Buka blokir login 15 menit bagi guru yang salah memasukkan PIN Portal.',
+      size: 'md',
+      bodyHtml:
+        '<div class="flex gap-2 flex-wrap sm:flex-nowrap">' +
+          '<select id="rl-guru-select" class="select-field flex-1"><option value="">-- Pilih Guru Aktif --</option>' + guruAktifOptions + '</select>' +
+        '</div>',
+      footerHtml:
+        '<button type="button" class="btn-secondary" data-modal-close="modal-rate-limit">Tutup</button>' +
+        '<button type="button" id="btn-reset-rate-limit" class="btn-primary">Buka Kunci</button>',
+      onMount: function () {
+        var rlBtn = document.getElementById('btn-reset-rate-limit');
+        if (rlBtn) {
+          rlBtn.addEventListener('click', function () {
+            var idGuru = (document.getElementById('rl-guru-select') || {}).value || '';
+            if (!idGuru) { c.showToast('Pilih guru yang ingin dibuka kunci rate-limit-nya.', 'warning'); return; }
+            c.withSubmitLock('reset-rl', rlBtn, function () {
+              return c.request('resetPortalRateLimit', { idGuru: idGuru }, { scope: SCOPE, timeoutMs: 30000, noRetry: true }).then(function (res) {
+                if (!res || !res.ok) {
+                  c.showToast((res && res.error && res.error.message) || 'Gagal membuka kunci rate-limit.', 'error');
+                  return;
+                }
+                c.showToast('Rate-limit login Portal guru berhasil dibuka.', 'success', 3000);
+                l.closeModal('modal-rate-limit');
+              });
+            });
+          });
+        }
+      }
+    });
+  }
+
+  function openBackupModal() {
+    var c = Core();
+    var l = Layout();
+    l.openModal({
+      id: 'modal-backup',
+      title: 'Backup & Ekspor Log',
+      subtitle: 'Snapshot standar (skema v1.0.0) mencakup 11 tab operasional tanpa Log Arsip & tanpa kunci rahasia PropertiesService.',
+      size: 'md',
+      bodyHtml:
+        '<div class="flex flex-col gap-2">' +
+          '<button type="button" id="btn-backup-snapshot" class="btn-primary text-xs py-2.5 w-full">Backup Snapshot 1-Klik (.json)</button>' +
+          '<button type="button" id="btn-export-log-arsip" class="btn-secondary text-xs py-2.5 w-full">Ekspor Log Arsip (.json)</button>' +
+        '</div>',
+      onMount: function () {
+        var bkpBtn = document.getElementById('btn-backup-snapshot');
+        if (bkpBtn) {
+          bkpBtn.addEventListener('click', function () {
+            c.withSubmitLock('backup-snap', bkpBtn, function () {
+              return c.request('backupSnapshot', {}, { scope: SCOPE, timeoutMs: 60000, noRetry: true }).then(function (res) {
+                if (!res || !res.ok || !res.data) {
+                  c.showToast((res && res.error && res.error.message) || 'Gagal membuat backup snapshot.', 'error', 4200);
+                  return;
+                }
+                var snap = res.data.snapshot || res.data;
+                var stamp = c.getWibNowParts().dateStr;
+                var fname = c.sanitizeFileName('SIGMA_R2_BACKUP_' + stamp) + '.json';
+                buildDownloadModal('Backup Snapshot Siap', 'Skema v1.0.0 \u2014 11 Tab Operasional', fname, snap);
+              });
+            });
+          });
+        }
+        var logArsipBtn = document.getElementById('btn-export-log-arsip');
+        if (logArsipBtn) {
+          logArsipBtn.addEventListener('click', function () {
+            c.withSubmitLock('export-log-arsip', logArsipBtn, function () {
+              return c.request('exportLogArsip', {}, { scope: SCOPE, timeoutMs: 60000, noRetry: true }).then(function (res) {
+                if (!res || !res.ok || !res.data) {
+                  c.showToast((res && res.error && res.error.message) || 'Gagal mengekspor log arsip.', 'error', 4200);
+                  return;
+                }
+                var stamp = c.getWibNowParts().dateStr;
+                var fname = c.sanitizeFileName('SIGMA_R2_LOG_ARSIP_' + stamp) + '.json';
+                buildDownloadModal('Ekspor Log Arsip Siap', 'Tab Log_Aktivitas_Arsip (Terpisah dari Snapshot)', fname, res.data);
+              });
+            });
+          });
+        }
+      }
+    });
+  }
+
+  function openRestoreUploadModal() {
+    var c = Core();
+    var l = Layout();
+    l.openModal({
+      id: 'modal-restore-upload',
+      title: 'Restore Snapshot Aman',
+      subtitle: 'Maks. 4 MB. Divalidasi penuh di memori sebelum ditulis ulang ke sistem.',
+      size: 'md',
+      bodyHtml:
+        '<div class="flex flex-col gap-2">' +
+          '<input id="input-restore-file" type="file" accept=".json,application/json" class="text-xs text-slate-600 file:mr-2 file:py-1.5 file:px-3 file:rounded-xl file:border-0 file:text-xs file:font-semibold file:bg-slate-100 file:text-blue-700 hover:file:bg-blue-50">' +
+          '<button type="button" id="btn-open-restore-modal" class="btn-secondary text-xs py-2.5 w-full" disabled>Lanjutkan Restore Snapshot</button>' +
+        '</div>',
+      onMount: function () {
+        var restoreInput = document.getElementById('input-restore-file');
+        var restoreOpenBtn = document.getElementById('btn-open-restore-modal');
+        if (restoreInput && restoreOpenBtn) {
+          restoreInput.addEventListener('change', function () {
+            state.restoreFileSnapshot = null;
+            state.restoreFileName = '';
+            restoreOpenBtn.disabled = true;
+
+            var file = this.files && this.files[0];
+            if (!file) return;
+            if (file.size > MAX_RESTORE_BYTES) {
+              c.showToast('Ukuran file backup melebihi batas aman 4 MB.', 'error', 4200);
+              this.value = '';
+              return;
+            }
+            var reader = new FileReader();
+            reader.onload = function () {
+              var parsed = c.safeJsonParse(String(reader.result || ''), null);
+              if (!parsed || parsed.backupSchemaVersion !== '1.0.0' || !parsed.tabs || typeof parsed.tabs !== 'object') {
+                c.showToast('Format JSON tidak valid atau backupSchemaVersion bukan 1.0.0.', 'error', 4500);
+                restoreInput.value = '';
+                return;
+              }
+              state.restoreFileSnapshot = parsed;
+              state.restoreFileName = file.name;
+              restoreOpenBtn.disabled = false;
+              c.showToast('File backup valid (v1.0.0). Siap direstore.', 'success', 2600);
+            };
+            reader.onerror = function () {
+              c.showToast('Gagal membaca file backup dari perangkat.', 'error');
+            };
+            reader.readAsText(file);
+          });
+
+          restoreOpenBtn.addEventListener('click', function () {
+            l.closeModal('modal-restore-upload');
+            openRestoreConfirmModal();
+          });
+        }
+      }
+    });
   }
 
   function bindTabAksesEvents() {
@@ -915,7 +1182,7 @@
     var topOut = document.getElementById('btn-top-logout');
     if (topOut) topOut.addEventListener('click', handleLogout);
 
-    // 1. Aktivasi Sistem Anti-Deadlock
+    // Aktivasi Sistem Anti-Deadlock (tetap inline, hanya tampil saat belum aktif)
     var actForm = document.getElementById('form-activate-system');
     if (actForm) {
       actForm.addEventListener('submit', function (evt) {
@@ -991,138 +1258,26 @@
       });
     }
 
-    // 2. Ganti Password Ketua
-    var pwForm = document.getElementById('form-change-ketua-pw');
-    if (pwForm) {
-      pwForm.addEventListener('submit', function (evt) {
-        evt.preventDefault();
-        var oldPw = (document.getElementById('pw-ketua-old') || {}).value || '';
-        var newPw = (document.getElementById('pw-ketua-new') || {}).value || '';
-        var confPw = (document.getElementById('pw-ketua-conf') || {}).value || '';
-        if (newPw.length < 8) { c.showToast('Kata sandi baru minimal 8 karakter.', 'warning'); return; }
-        if (newPw !== confPw) { c.showToast('Konfirmasi sandi baru tidak cocok.', 'warning'); return; }
-        var btn = document.getElementById('btn-save-ketua-pw');
-        c.withSubmitLock('change-ketua-pw', btn, function () {
-          return c.request('changeKetuaPassword', {
-            currentPassword: oldPw,
-            oldPassword: oldPw,
-            newPassword: newPw
-          }, { scope: SCOPE, timeoutMs: 60000, noRetry: true }).then(function (res) {
-            if (!res || !res.ok) {
-              c.showToast((res && res.error && res.error.message) || 'Gagal mengganti kata sandi Ketua.', 'error', 4200);
-              return;
-            }
-            var d = res.data || {};
-            pwForm.reset();
-            if (d.sessionToken || d.token) {
-              state.session.token = d.sessionToken || d.token;
-              c.setSession(SCOPE, state.session);
-              c.showToast('Kata sandi Ketua berhasil diperbarui.', 'success', 3000);
-            } else {
-              c.showToast('Kata sandi Ketua diperbarui. Silakan masuk ulang.', 'success', 3500);
-              handleLogout();
-            }
-          });
-        });
-      });
-    }
+    // Tombol-tombol Tab Akses: setiap tombol membuka modalnya masing-masing
+    var btnPwKetua = document.getElementById('btn-open-pw-ketua');
+    if (btnPwKetua) btnPwKetua.addEventListener('click', openGantiPasswordKetuaModal);
 
-    // 3. Simpan Kredensial 4 Modul
-    var credForm = document.getElementById('form-save-credentials');
-    if (credForm) {
-      credForm.addEventListener('submit', function (evt) {
-        evt.preventDefault();
-        var creds = {};
-        var map = [
-          ['sekretaris', 'cred-sekretaris'],
-          ['bendahara', 'cred-bendahara'],
-          ['pustaka', 'cred-pustaka'],
-          ['kehadiran', 'cred-kehadiran']
-        ];
-        for (var i = 0; i < map.length; i++) {
-          var val = ((document.getElementById(map[i][1]) || {}).value || '').trim();
-          if (val) creds[map[i][0]] = val;
-        }
-        if (Object.keys(creds).length === 0) {
-          c.showToast('Isi minimal satu kode akses modul yang ingin diubah.', 'warning');
-          return;
-        }
-        var btn = document.getElementById('btn-save-credentials');
-        c.withSubmitLock('save-creds', btn, function () {
-          return c.request('saveCredentials', { credentials: creds }, { scope: SCOPE, timeoutMs: 60000, noRetry: true }).then(function (res) {
-            if (!res || !res.ok) {
-              c.showToast((res && res.error && res.error.message) || 'Gagal menyimpan kredensial modul.', 'error', 4000);
-              return;
-            }
-            credForm.reset();
-            c.showToast('Kredensial modul pengurus berhasil diperbarui.', 'success', 3000);
-          });
-        });
-      });
-    }
+    var btnCreds = document.getElementById('btn-open-credentials');
+    if (btnCreds) btnCreds.addEventListener('click', openKredensialModulModal);
 
-    // 4. Cari & Simpan Whitelist Pengurus (Patch-Only)
-    var rbacSearch = document.getElementById('rbac-search-input');
-    if (rbacSearch) {
-      rbacSearch.addEventListener('input', function () {
-        state.pengurusSearch = this.value;
-        var wrap = document.getElementById('rbac-list-wrap');
-        if (wrap) {
-          wrap.innerHTML = renderPengurusRbacRows();
-          bindRbacCardActions();
-        }
-      });
-    }
-    bindRbacCardActions();
+    var btnWhitelist = document.getElementById('btn-open-whitelist');
+    if (btnWhitelist) btnWhitelist.addEventListener('click', openWhitelistModal);
 
-    // 5. Syarat Portal & Mute Suara
-    var soundToggle = document.getElementById('toggle-sound-muted');
-    if (soundToggle) {
-      soundToggle.addEventListener('change', function () {
-        c.setSoundMuted(this.checked);
-        c.showToast(this.checked ? 'Efek suara dimatikan.' : 'Efek suara diaktifkan.', 'info', 2000);
-      });
-    }
+    var btnPortalPolicy = document.getElementById('btn-open-portal-policy');
+    if (btnPortalPolicy) btnPortalPolicy.addEventListener('click', openPortalPolicyModal);
 
-    var policyForm = document.getElementById('form-portal-policy');
-    if (policyForm) {
-      policyForm.addEventListener('submit', function (evt) {
-        evt.preventDefault();
-        var mt = c.clamp(c.parseSheetNumber((document.getElementById('set-masa-tenggang') || {}).value, 10), 0, 28);
-        var tb = c.clamp(c.parseSheetNumber((document.getElementById('set-toleransi-bulan') || {}).value, 0), 0, 1);
-        var abw = !!(document.getElementById('set-allow-belum-wajib') || {}).checked;
-        var btn = document.getElementById('btn-save-portal-policy');
+    var btnRateLimit = document.getElementById('btn-open-rate-limit');
+    if (btnRateLimit) btnRateLimit.addEventListener('click', openRateLimitModal);
 
-        savePengaturanEntries([
-          { key: 'masaTenggangTanggal', value: String(mt), tipe: 'number' },
-          { key: 'toleransiBulan', value: String(tb), tipe: 'number' },
-          { key: 'allowPortalForBelumWajib', value: abw ? 'TRUE' : 'FALSE', tipe: 'boolean' }
-        ], btn, 'Aturan syarat kode Portal berhasil disimpan.');
-      });
-    }
-
-    // 6. Reset Rate-Limit Guru
-    var rlBtn = document.getElementById('btn-reset-rate-limit');
-    if (rlBtn) {
-      rlBtn.addEventListener('click', function () {
-        var idGuru = (document.getElementById('rl-guru-select') || {}).value || '';
-        if (!idGuru) { c.showToast('Pilih guru yang ingin dibuka kunci rate-limit-nya.', 'warning'); return; }
-        c.withSubmitLock('reset-rl', rlBtn, function () {
-          return c.request('resetPortalRateLimit', { idGuru: idGuru }, { scope: SCOPE, timeoutMs: 30000, noRetry: true }).then(function (res) {
-            if (!res || !res.ok) {
-              c.showToast((res && res.error && res.error.message) || 'Gagal membuka kunci rate-limit.', 'error');
-              return;
-            }
-            c.showToast('Rate-limit login Portal guru berhasil dibuka.', 'success', 3000);
-          });
-        });
-      });
-    }
-
-    // 7. Force Logout All
-    var flBtn = document.getElementById('btn-force-logout-all');
-    if (flBtn) {
-      flBtn.addEventListener('click', function () {
+    // Logout Semua Perangkat (Darurat) \u2014 langsung memicu konfirmasi, tanpa modal antara
+    var btnForceLogout = document.getElementById('btn-open-force-logout');
+    if (btnForceLogout) {
+      btnForceLogout.addEventListener('click', function () {
         l.confirmModal({
           title: 'Logout Semua Perangkat (Darurat)',
           message: 'Tindakan ini menaikkan GLOBAL_TOKEN_VERSION sehingga seluruh sesi pengurus dan Portal SIGMA di semua HP/Laptop akan langsung keluar. Lanjutkan?',
@@ -1131,7 +1286,7 @@
           cancelText: 'Batal'
         }).then(function (ok) {
           if (!ok) return;
-          c.withSubmitLock('force-logout-all', flBtn, function () {
+          c.withSubmitLock('force-logout-all', btnForceLogout, function () {
             return c.request('forceLogoutAll', { confirm: true }, { scope: SCOPE, timeoutMs: 60000, noRetry: true }).then(function (res) {
               if (!res || !res.ok) {
                 c.showToast((res && res.error && res.error.message) || 'Gagal mencabut sesi global.', 'error');
@@ -1145,83 +1300,14 @@
       });
     }
 
-    // 8. Backup Snapshot 1-Klik & Export Log Arsip (iOS User-Gesture Safe)
-    var bkpBtn = document.getElementById('btn-backup-snapshot');
-    if (bkpBtn) {
-      bkpBtn.addEventListener('click', function () {
-        c.withSubmitLock('backup-snap', bkpBtn, function () {
-          return c.request('backupSnapshot', {}, { scope: SCOPE, timeoutMs: 60000, noRetry: true }).then(function (res) {
-            if (!res || !res.ok || !res.data) {
-              c.showToast((res && res.error && res.error.message) || 'Gagal membuat backup snapshot.', 'error', 4200);
-              return;
-            }
-            var snap = res.data.snapshot || res.data;
-            var stamp = c.getWibNowParts().dateStr;
-            var fname = c.sanitizeFileName('SIGMA_R2_BACKUP_' + stamp) + '.json';
-            buildDownloadModal('Backup Snapshot Siap', 'Skema v1.0.0 — 11 Tab Operasional', fname, snap);
-          });
-        });
-      });
-    }
+    var btnBackup = document.getElementById('btn-open-backup');
+    if (btnBackup) btnBackup.addEventListener('click', openBackupModal);
 
-    var logArsipBtn = document.getElementById('btn-export-log-arsip');
-    if (logArsipBtn) {
-      logArsipBtn.addEventListener('click', function () {
-        c.withSubmitLock('export-log-arsip', logArsipBtn, function () {
-          return c.request('exportLogArsip', {}, { scope: SCOPE, timeoutMs: 60000, noRetry: true }).then(function (res) {
-            if (!res || !res.ok || !res.data) {
-              c.showToast((res && res.error && res.error.message) || 'Gagal mengekspor log arsip.', 'error', 4200);
-              return;
-            }
-            var stamp = c.getWibNowParts().dateStr;
-            var fname = c.sanitizeFileName('SIGMA_R2_LOG_ARSIP_' + stamp) + '.json';
-            buildDownloadModal('Ekspor Log Arsip Siap', 'Tab Log_Aktivitas_Arsip (Terpisah dari Snapshot)', fname, res.data);
-          });
-        });
-      });
-    }
+    var btnRestore = document.getElementById('btn-open-restore');
+    if (btnRestore) btnRestore.addEventListener('click', openRestoreUploadModal);
 
-    // 9. Restore Snapshot (Guard <= 4 MB pra-FileReader)
-    var restoreInput = document.getElementById('input-restore-file');
-    var restoreOpenBtn = document.getElementById('btn-open-restore-modal');
-    if (restoreInput && restoreOpenBtn) {
-      restoreInput.addEventListener('change', function () {
-        state.restoreFileSnapshot = null;
-        state.restoreFileName = '';
-        restoreOpenBtn.disabled = true;
-
-        var file = this.files && this.files[0];
-        if (!file) return;
-        if (file.size > MAX_RESTORE_BYTES) {
-          c.showToast('Ukuran file backup melebihi batas aman 4 MB.', 'error', 4200);
-          this.value = '';
-          return;
-        }
-        var reader = new FileReader();
-        reader.onload = function () {
-          var parsed = c.safeJsonParse(String(reader.result || ''), null);
-          if (!parsed || parsed.backupSchemaVersion !== '1.0.0' || !parsed.tabs || typeof parsed.tabs !== 'object') {
-            c.showToast('Format JSON tidak valid atau backupSchemaVersion bukan 1.0.0.', 'error', 4500);
-            restoreInput.value = '';
-            return;
-          }
-          state.restoreFileSnapshot = parsed;
-          state.restoreFileName = file.name;
-          restoreOpenBtn.disabled = false;
-          c.showToast('File backup valid (v1.0.0). Siap direstore.', 'success', 2600);
-        };
-        reader.onerror = function () {
-          c.showToast('Gagal membaca file backup dari perangkat.', 'error');
-        };
-        reader.readAsText(file);
-      });
-
-      restoreOpenBtn.addEventListener('click', openRestoreConfirmModal);
-    }
-
-    // 10. Safe Scoped Reset
-    var resetBtn = document.getElementById('btn-open-reset-modal');
-    if (resetBtn) resetBtn.addEventListener('click', openScopedResetModal);
+    var btnReset = document.getElementById('btn-open-reset');
+    if (btnReset) btnReset.addEventListener('click', openScopedResetModal);
   }
 
   function bindRbacCardActions() {
@@ -2191,6 +2277,49 @@
           });
         }
 
+        /* Potong kanvas 600x240 ke batas tinta tanda tangan saja (+ margin kecil
+         * simetris). Tanpa ini, tanda tangan yang digoreskan tidak pas di tengah
+         * kanvas akan tampak TIDAK center saat dicetak/di-export, walau kode
+         * cetak & DOCX sudah men-center bingkai gambarnya. */
+        function cropToInkBounds(sourceCanvas) {
+          var sw = sourceCanvas.width, sh = sourceCanvas.height;
+          var sctx = sourceCanvas.getContext('2d');
+          var imgData;
+          try {
+            imgData = sctx.getImageData(0, 0, sw, sh).data;
+          } catch (e) {
+            return sourceCanvas;
+          }
+          var minX = sw, minY = sh, maxX = -1, maxY = -1;
+          for (var y = 0; y < sh; y++) {
+            for (var x = 0; x < sw; x++) {
+              var alpha = imgData[(y * sw + x) * 4 + 3];
+              if (alpha > 10) {
+                if (x < minX) minX = x;
+                if (x > maxX) maxX = x;
+                if (y < minY) minY = y;
+                if (y > maxY) maxY = y;
+              }
+            }
+          }
+          if (maxX < minX || maxY < minY) return sourceCanvas;
+
+          var pad = 14;
+          minX = Math.max(0, minX - pad);
+          minY = Math.max(0, minY - pad);
+          maxX = Math.min(sw - 1, maxX + pad);
+          maxY = Math.min(sh - 1, maxY + pad);
+
+          var cropW = maxX - minX + 1;
+          var cropH = maxY - minY + 1;
+          var out = document.createElement('canvas');
+          out.width = cropW;
+          out.height = cropH;
+          var octx = out.getContext('2d');
+          octx.drawImage(sourceCanvas, minX, minY, cropW, cropH, 0, 0, cropW, cropH);
+          return out;
+        }
+
         var saveBtn = document.getElementById('btn-ttd-save');
         if (saveBtn) {
           saveBtn.addEventListener('click', function () {
@@ -2198,7 +2327,8 @@
               c.showToast('Silakan goreskan tanda tangan terlebih dahulu.', 'warning');
               return;
             }
-            var dataUrl = canvasEl.toDataURL('image/png');
+            var finalCanvas = cropToInkBounds(canvasEl);
+            var dataUrl = finalCanvas.toDataURL('image/png');
             var base64 = dataUrl.split(',')[1] || '';
             c.withSubmitLock('save-ttd-' + assetKey, saveBtn, function () {
               return uploadAssetBase64(spec, base64, dataUrl, 'image/png').then(function () {
@@ -2247,11 +2377,15 @@
     var c = Core();
     if (!state.session || state.isLogsLoading) return Promise.resolve();
     state.isLogsLoading = true;
-    return c.request('getLogs', { limit: 200 }, { scope: SCOPE, timeoutMs: 30000 })
+    // limit: 10 => Tab Log hanya menampilkan 10 log aktivitas terbaru (sesuai kebijakan).
+    // includeKunjunganStats: true => backend WAJIB diminta mengirim analitik kunjungan;
+    // tanpa flag ini backend TIDAK PERNAH mengembalikan kunjunganStats (lihat handleGetLogs),
+    // sehingga panel Analitik Kunjungan sebelumnya tidak pernah terisi data yang benar.
+    return c.request('getLogs', { limit: 10, includeKunjunganStats: true }, { scope: SCOPE, timeoutMs: 30000 })
       .then(function (res) {
         if (res && res.ok && res.data) {
           state.logsList = res.data.logs || res.data.logAktivitas || [];
-          state.kunjunganList = res.data.kunjungan || res.data.kunjunganList || state.kunjunganList;
+          state.kunjunganStats = res.data.kunjunganStats || state.kunjunganStats || null;
           state.logsLoadedOnce = true;
           if (state.activeTab === 'log') renderActiveTab();
           if (showToastOnDone) c.showToast('Log aktivitas berhasil diperbarui.', 'success', 2200);
@@ -2288,19 +2422,45 @@
       return hay.indexOf(q) !== -1;
     });
 
-    // Hitung ringkasan kunjungan per halaman modul
-    var visitByMod = {};
-    for (var v = 0; v < state.kunjunganList.length; v++) {
-      var hm = getField(state.kunjunganList[v], ['Halaman_Modul', 'halamanModul'], 'portal');
-      visitByMod[hm] = (visitByMod[hm] || 0) + 1;
+    // Analitik Kunjungan: 5 kunjungan terbaru PER halaman/modul (dari kunjunganStats
+    // backend; jika backend lama belum mengirimnya, dikelompokkan ulang di sini
+    // sebagai pengaman agar tampilan tetap benar).
+    var kStats = state.kunjunganStats || { totalKunjungan: 0, uniquePengunjung: 0, perModul: {}, terbaru: [] };
+    var visitByModGrouped = {};
+    for (var v = 0; v < (kStats.terbaru || []).length; v++) {
+      var row0 = kStats.terbaru[v];
+      var hm = getField(row0, ['Halaman_Modul', 'halamanModul'], 'portal');
+      if (!visitByModGrouped[hm]) visitByModGrouped[hm] = [];
+      if (visitByModGrouped[hm].length < 5) visitByModGrouped[hm].push(row0);
     }
-    var visitBadges = Object.keys(visitByMod).map(function (k) {
-      return '<span class="badge badge-blue text-xs">' + c.escapeHtml(k) + ': ' + visitByMod[k] + '</span>';
-    }).join('');
+    var modulGroupKeys = Object.keys(visitByModGrouped).sort();
+    var kunjunganPanelHtml = modulGroupKeys.length === 0
+      ? '<div class="text-xs text-slate-400 py-2">Belum ada kunjungan tercatat.</div>'
+      : '<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">' +
+        modulGroupKeys.map(function (modKey) {
+          var rowsForMod = visitByModGrouped[modKey];
+          var totalForMod = (kStats.perModul && kStats.perModul[modKey]) || rowsForMod.length;
+          var itemsHtml = rowsForMod.map(function (r) {
+            var nmv = getField(r, ['Nama_Gelar', 'namaGelar', 'Nama_Guru', 'namaGuru'], 'Guru');
+            var wktv = c.formatTanggalWIB(getField(r, ['Waktu_WIB', 'waktuWIB'], ''), { shortMonth: true, withTime: true });
+            return '<div class="flex items-center justify-between gap-2 text-[11px] py-1 border-b border-slate-100 last:border-0">' +
+              '<span class="truncate text-slate-700">' + c.escapeHtml(nmv) + '</span>' +
+              '<span class="shrink-0 text-slate-400">' + c.escapeHtml(wktv) + '</span>' +
+            '</div>';
+          }).join('');
+          return '<div class="rounded-2xl bg-slate-50 border border-slate-200/80 p-3">' +
+            '<div class="flex items-center justify-between mb-1.5">' +
+              '<span class="badge badge-blue text-[10px]">' + c.escapeHtml(modKey) + '</span>' +
+              '<span class="text-[10px] text-slate-400">' + totalForMod + ' total</span>' +
+            '</div>' +
+            itemsHtml +
+          '</div>';
+        }).join('') +
+        '</div>';
 
     var rowsHtml = filteredLogs.length === 0
       ? '<tr><td colspan="5" class="text-center py-6 text-xs text-slate-500">' + (state.isLogsLoading ? 'Memuat log aktivitas...' : 'Belum ada data log aktivitas yang cocok.') + '</td></tr>'
-      : filteredLogs.slice(0, 150).map(function (row) {
+      : filteredLogs.slice(0, 10).map(function (row) {
           var wkt = c.formatTanggalWIB(getField(row, ['Waktu_WIB', 'waktuWIB'], ''), { shortMonth: true, withTime: true });
           var mod = getField(row, ['Modul', 'modul'], '-');
           var aksi = getField(row, ['Aksi', 'aksi'], '-');
@@ -2320,26 +2480,24 @@
     main.innerHTML =
       '<div class="flex flex-col gap-4">' +
         '<div class="flex items-center justify-between gap-2 flex-wrap">' +
-          '<div>' +
-            '<h1 class="text-lg sm:text-xl font-extrabold text-slate-900">Log Aktivitas &amp; Analitik Kunjungan</h1>' +
-            '<p class="text-xs text-slate-500">Audit trail tail-read terbaru dan ringkasan aktivitas kunjungan Portal SIGMA.</p>' +
-          '</div>' +
+          '<h1 class="text-lg sm:text-xl font-extrabold text-slate-900">Log Aktivitas &amp; Analitik Kunjungan</h1>' +
           '<button type="button" id="btn-reload-logs" class="btn-secondary text-xs px-3.5 py-2 inline-flex items-center gap-1.5">' +
-            l.getIcon('sync', 14) + '<span>Muat Ulang Log</span>' +
+            l.getIcon('sync', 14) + '<span>Muat Ulang</span>' +
           '</button>' +
         '</div>' +
 
         '<section class="card-soft rounded-3xl bg-white border border-slate-200/80 p-4 sm:p-5 shadow-sm">' +
-          '<div class="flex items-center justify-between gap-2 flex-wrap">' +
-            '<div>' +
-              '<div class="text-xs font-bold uppercase text-slate-400">Analitik Kunjungan Portal</div>' +
-              '<div class="text-lg font-extrabold text-slate-900 mt-0.5">' + state.kunjunganList.length + ' Kunjungan Tercatat</div>' +
-            '</div>' +
-            '<div class="flex flex-wrap gap-1.5">' + (visitBadges || '<span class="text-xs text-slate-400">Belum ada kunjungan</span>') + '</div>' +
+          '<div class="flex items-center justify-between gap-2 flex-wrap mb-2">' +
+            '<h2 class="text-sm font-extrabold text-slate-900">Analitik Kunjungan (5 Terbaru / Halaman)</h2>' +
+            '<span class="badge badge-blue text-[11px]">' + kStats.totalKunjungan + ' Total • ' + kStats.uniquePengunjung + ' Guru Unik</span>' +
           '</div>' +
+          kunjunganPanelHtml +
         '</section>' +
 
         '<section class="card-soft rounded-3xl bg-white border border-slate-200/80 p-4 sm:p-5 shadow-sm">' +
+          '<div class="flex items-center justify-between gap-2 flex-wrap mb-3">' +
+            '<h2 class="text-sm font-extrabold text-slate-900">10 Log Aktivitas Terbaru</h2>' +
+          '</div>' +
           '<div class="flex gap-2 flex-wrap mb-3">' +
             '<input id="log-search-input" type="search" class="input-field flex-1 min-w-[180px]" value="' + c.escapeHtml(state.logSearch) + '" placeholder="Cari aksi, aktor, target, atau ringkasan...">' +
             '<select id="log-modul-filter" class="select-field w-auto text-xs">' +
