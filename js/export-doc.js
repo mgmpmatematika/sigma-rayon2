@@ -404,7 +404,7 @@
 
     function renderCol(signer, topLine) {
       var imgHtml = signer.ttdSrc
-        ? '<img src="' + Core.escapeHtml(signer.ttdSrc) + '" alt="TTD ' + Core.escapeHtml(signer.jabatan) + '">'
+        ? '<img src="' + Core.escapeHtml(signer.ttdSrc) + '" alt="TTD ' + Core.escapeHtml(signer.jabatan) + '" style="display:block;margin:0 auto;">'
         : '';
       var nipLine = signer.nip
         ? '<div>NIP. ' + Core.escapeHtml(signer.nip) + '</div>'
