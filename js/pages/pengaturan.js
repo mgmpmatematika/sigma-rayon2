@@ -1896,99 +1896,22 @@
    * ======================================================================== */
   function renderTabIdentitas(main) {
     var c = Core();
-    var mergedAssets = getMergedAssets();
+    var l = Layout();
 
-    var assetsCardsHtml = ASSET_SPECS.map(function (spec) {
-      var src = mergedAssets[spec.key] || c.getAssetOrDefault(mergedAssets, spec.key) || '';
-      var maxKb = Math.round(spec.maxBytes / 1024);
-      return (
-        '<div class="rounded-2xl bg-slate-50/90 border border-slate-200/80 p-3.5 flex flex-col justify-between gap-2.5">' +
-          '<div>' +
-            '<div class="flex items-center justify-between gap-1.5">' +
-              '<span class="text-xs font-extrabold text-slate-900">' + c.escapeHtml(spec.label) + '</span>' +
-              '<span class="badge ' + (spec.group === 'Publik' ? 'badge-blue' : 'badge-amber') + ' text-[10px]">' + c.escapeHtml(spec.group) + '</span>' +
-            '</div>' +
-            '<div class="text-[11px] text-slate-500 mt-0.5">Maks. ' + spec.maxWidth + '×' + spec.maxHeight + ' px • ≤ ' + maxKb + ' KB</div>' +
-            '<div class="mt-2 h-24 rounded-xl bg-white border border-slate-200/80 flex items-center justify-center p-2 overflow-hidden">' +
-              (src
-                ? '<img src="' + c.escapeHtml(src) + '" alt="' + c.escapeHtml(spec.label) + '" class="max-h-full max-w-full object-contain">'
-                : '<span class="text-[11px] text-slate-400">Belum diunggah</span>') +
-            '</div>' +
-          '</div>' +
-          '<div class="flex items-center gap-1.5 flex-wrap">' +
-            '<label class="btn-secondary text-[11px] px-2.5 py-1.5 cursor-pointer flex-1 text-center">' +
-              '<span>Unggah Gambar</span>' +
-              '<input type="file" accept="image/png,image/jpeg,image/webp" class="is-hidden input-asset-upload" data-asset-key="' + c.escapeHtml(spec.key) + '">' +
-            '</label>' +
-            (spec.canDraw
-              ? '<button type="button" class="btn-primary text-[11px] px-2.5 py-1.5 btn-open-ttd-pad" data-asset-key="' + c.escapeHtml(spec.key) + '" data-asset-label="' + c.escapeHtml(spec.label) + '">Gambar TTD</button>'
-              : '') +
-          '</div>' +
-        '</div>'
-      );
-    }).join('');
+    var mergedAssets = getMergedAssets();
+    var uploadedCount = ASSET_SPECS.filter(function (spec) { return !!mergedAssets[spec.key]; }).length;
 
     main.innerHTML =
       '<div class="flex flex-col gap-4">' +
-        '<div>' +
-          '<h1 class="text-lg sm:text-xl font-extrabold text-slate-900">Identitas, Tata Naskah Cetak &amp; Aset Sistem</h1>' +
-          '<p class="text-xs text-slate-500">Single Source of Truth Kop Surat, format A4/F4, penandatangan resmi, PJ 4 halaman Portal, dan aset logo/TTD.</p>' +
-        '</div>' +
+        '<h1 class="text-lg sm:text-xl font-extrabold text-slate-900">Identitas, Tata Naskah Cetak &amp; Aset Sistem</h1>' +
 
-        // Form Kop Surat, Margin & Template Nomor Surat
-        '<form id="form-identitas-cetak" class="flex flex-col gap-4">' +
-          '<section class="card-soft rounded-3xl bg-white border border-slate-200/80 p-4 sm:p-5 shadow-sm">' +
-            '<h2 class="text-sm sm:text-base font-extrabold text-slate-900 mb-3">Kop Surat, Kertas &amp; Template Nomor Surat</h2>' +
-            '<div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">' +
-              '<div><label class="form-label" for="id-kop1">Kop Baris 1</label><input id="id-kop1" class="input-field" value="' + c.escapeHtml(getSetting('kopBaris1', '')) + '"></div>' +
-              '<div><label class="form-label" for="id-kop2">Kop Baris 2</label><input id="id-kop2" class="input-field" value="' + c.escapeHtml(getSetting('kopBaris2', '')) + '"></div>' +
-              '<div><label class="form-label" for="id-kop3">Kop Baris 3</label><input id="id-kop3" class="input-field" value="' + c.escapeHtml(getSetting('kopBaris3', '')) + '"></div>' +
-              '<div><label class="form-label" for="id-kop4">Kop Baris 4 (Alamat / Kontak)</label><input id="id-kop4" class="input-field" value="' + c.escapeHtml(getSetting('kopBaris4', '')) + '"></div>' +
-            '</div>' +
-            '<div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 mt-3">' +
-              '<div><label class="form-label" for="id-paper">Kertas</label><select id="id-paper" class="select-field"><option value="A4"' + (getSetting('paperSize', 'A4') === 'A4' ? ' selected' : '') + '>A4 (210×297mm)</option><option value="F4"' + (getSetting('paperSize', 'A4') === 'F4' ? ' selected' : '') + '>F4 (215×330mm)</option></select></div>' +
-              '<div><label class="form-label" for="id-font">Font Cetak</label><select id="id-font" class="select-field"><option value="Arial"' + (getSetting('printFont', 'Arial') === 'Arial' ? ' selected' : '') + '>Arial</option><option value="Times New Roman"' + (getSetting('printFont', 'Arial') === 'Times New Roman' ? ' selected' : '') + '>Times New Roman</option></select></div>' +
-              '<div><label class="form-label" for="id-fontsize">Ukuran Font (pt)</label><select id="id-fontsize" class="select-field"><option value="10"' + (String(getSetting('printFontSizePt', '11')) === '10' ? ' selected' : '') + '>10 pt</option><option value="11"' + (String(getSetting('printFontSizePt', '11')) === '11' ? ' selected' : '') + '>11 pt</option><option value="12"' + (String(getSetting('printFontSizePt', '11')) === '12' ? ' selected' : '') + '>12 pt</option></select></div>' +
-              '<div><label class="form-label" for="id-nomor-tpl">Template Nomor Surat *</label><input id="id-nomor-tpl" class="input-field" value="' + c.escapeHtml(getSetting('nomorSuratTemplate', '{NO3}/MGMP-MTK.R2/{BLN_ROM}/{THN}')) + '" required></div>' +
-            '</div>' +
-            '<div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 mt-3">' +
-              '<div><label class="form-label" for="id-mt">Margin Atas (mm)</label><input id="id-mt" type="number" min="5" max="50" class="input-field" value="' + c.parseSheetNumber(getSetting('marginTopMm', 20), 20) + '"></div>' +
-              '<div><label class="form-label" for="id-mb">Margin Bawah (mm)</label><input id="id-mb" type="number" min="5" max="50" class="input-field" value="' + c.parseSheetNumber(getSetting('marginBottomMm', 20), 20) + '"></div>' +
-              '<div><label class="form-label" for="id-ml">Margin Kiri (mm)</label><input id="id-ml" type="number" min="5" max="50" class="input-field" value="' + c.parseSheetNumber(getSetting('marginLeftMm', 25), 25) + '"></div>' +
-              '<div><label class="form-label" for="id-mr">Margin Kanan (mm)</label><input id="id-mr" type="number" min="5" max="50" class="input-field" value="' + c.parseSheetNumber(getSetting('marginRightMm', 20), 20) + '"></div>' +
-            '</div>' +
-          '</section>' +
-
-          // Pejabat Penandatangan & Toggle TTD
-          '<section class="card-soft rounded-3xl bg-white border border-slate-200/80 p-4 sm:p-5 shadow-sm">' +
-            '<h2 class="text-sm sm:text-base font-extrabold text-slate-900 mb-3">Pejabat Penandatangan Dokumen Resmi</h2>' +
-            '<div class="grid grid-cols-1 md:grid-cols-3 gap-3">' +
-              renderPejabatBox('ketua', 'Ketua', 'ketuaNama', 'ketuaNip', 'showTtdKetua') +
-              renderPejabatBox('sekretaris', 'Sekretaris', 'sekretarisNama', 'sekretarisNip', 'showTtdSekretaris') +
-              renderPejabatBox('bendahara', 'Bendahara', 'bendaharaNama', 'bendaharaNip', 'showTtdBendahara') +
-            '</div>' +
-          '</section>' +
-
-          // PJ 4 Halaman Portal
-          '<section class="card-soft rounded-3xl bg-white border border-slate-200/80 p-4 sm:p-5 shadow-sm">' +
-            '<h2 class="text-sm sm:text-base font-extrabold text-slate-900 mb-3">Penanggung Jawab (PJ) 4 Halaman Portal SIGMA</h2>' +
-            '<div class="grid grid-cols-1 sm:grid-cols-2 gap-3">' +
-              renderPjInputs('pjPortal', 'PJ Halaman Portal', 'pjPortalNama', 'pjPortalWa') +
-              renderPjInputs('pjDokumen', 'PJ Halaman Dokumen', 'pjDokumenNama', 'pjDokumenWa') +
-              renderPjInputs('pjKeuangan', 'PJ Halaman Keuangan', 'pjKeuanganNama', 'pjKeuanganWa') +
-              renderPjInputs('pjKehadiran', 'PJ Halaman Kehadiran', 'pjKehadiranNama', 'pjKehadiranWa') +
-            '</div>' +
-            '<div class="mt-4 flex justify-end">' +
-              '<button type="submit" id="btn-save-identitas" class="btn-primary px-5 py-2.5 text-xs sm:text-sm font-bold">Simpan Identitas, Cetak &amp; PJ</button>' +
-            '</div>' +
-          '</section>' +
-        '</form>' +
-
-        // Aset Sistem & TTD Digital
         '<section class="card-soft rounded-3xl bg-white border border-slate-200/80 p-4 sm:p-5 shadow-sm">' +
-          '<h2 class="text-sm sm:text-base font-extrabold text-slate-900">Aset Logo, Maskot &amp; TTD Digital (Aset_Sistem PRIVATE)</h2>' +
-          '<p class="text-xs text-slate-500 mt-0.5 mb-3">Gambar dikompres otomatis di perangkat agar ramah L2 Cache. File aset lama otomatis dibersihkan pasca-simpan.</p>' +
-          '<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">' + assetsCardsHtml + '</div>' +
+          '<div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">' +
+            renderAksesActionButton(l, { id: 'btn-open-kop-surat', icon: 'file', title: 'Kop Surat &amp; Format Cetak', subtitle: 'Kop, kertas, font, margin, nomor surat' }) +
+            renderAksesActionButton(l, { id: 'btn-open-pejabat', icon: 'idCard', title: 'Pejabat Penandatangan', subtitle: 'Ketua, Sekretaris, Bendahara &amp; TTD' }) +
+            renderAksesActionButton(l, { id: 'btn-open-pj-portal', icon: 'users', title: 'PJ 4 Halaman Portal', subtitle: 'Kontak penanggung jawab per halaman' }) +
+            renderAksesActionButton(l, { id: 'btn-open-aset', icon: 'image', title: 'Aset Logo, Maskot &amp; TTD Digital', subtitle: uploadedCount + '/' + ASSET_SPECS.length + ' aset terunggah' }) +
+          '</div>' +
         '</section>' +
       '</div>';
 
@@ -2027,118 +1950,274 @@
     );
   }
 
-  function bindTabIdentitasEvents() {
+  /* --------------------------------------------------------------------
+   * Modal: Kop Surat, Kertas & Template Nomor Surat
+   * -------------------------------------------------------------------- */
+  function openKopSuratModal() {
     var c = Core();
     var l = Layout();
-
-    var form = document.getElementById('form-identitas-cetak');
-    if (form) {
-      form.addEventListener('submit', function (evt) {
-        evt.preventDefault();
-        var tpl = ((document.getElementById('id-nomor-tpl') || {}).value || '').trim();
-        if (tpl.indexOf('{NO3}') === -1 && tpl.indexOf('{NO}') === -1) {
-          c.showToast('Template Nomor Surat wajib memuat token {NO3} atau {NO}.', 'warning', 4200);
-          return;
-        }
-        var entries = [
-          { key: 'kopBaris1', value: ((document.getElementById('id-kop1') || {}).value || '').trim(), tipe: 'string' },
-          { key: 'kopBaris2', value: ((document.getElementById('id-kop2') || {}).value || '').trim(), tipe: 'string' },
-          { key: 'kopBaris3', value: ((document.getElementById('id-kop3') || {}).value || '').trim(), tipe: 'string' },
-          { key: 'kopBaris4', value: ((document.getElementById('id-kop4') || {}).value || '').trim(), tipe: 'string' },
-          { key: 'paperSize', value: (document.getElementById('id-paper') || {}).value || 'A4', tipe: 'string' },
-          { key: 'printFont', value: (document.getElementById('id-font') || {}).value || 'Arial', tipe: 'string' },
-          { key: 'printFontSizePt', value: String(c.clamp(c.parseSheetNumber((document.getElementById('id-fontsize') || {}).value, 11), 10, 12)), tipe: 'number' },
-          { key: 'marginTopMm', value: String(c.clamp(c.parseSheetNumber((document.getElementById('id-mt') || {}).value, 20), 5, 50)), tipe: 'number' },
-          { key: 'marginBottomMm', value: String(c.clamp(c.parseSheetNumber((document.getElementById('id-mb') || {}).value, 20), 5, 50)), tipe: 'number' },
-          { key: 'marginLeftMm', value: String(c.clamp(c.parseSheetNumber((document.getElementById('id-ml') || {}).value, 25), 5, 50)), tipe: 'number' },
-          { key: 'marginRightMm', value: String(c.clamp(c.parseSheetNumber((document.getElementById('id-mr') || {}).value, 20), 5, 50)), tipe: 'number' },
-          { key: 'nomorSuratTemplate', value: tpl, tipe: 'string' },
-          { key: 'ketuaNama', value: ((document.getElementById('pej-ketua-nama') || {}).value || '').trim(), tipe: 'string' },
-          { key: 'ketuaNip', value: ((document.getElementById('pej-ketua-nip') || {}).value || '').trim(), tipe: 'string' },
-          { key: 'showTtdKetua', value: (document.getElementById('pej-ketua-show') || {}).checked ? 'TRUE' : 'FALSE', tipe: 'boolean' },
-          { key: 'sekretarisNama', value: ((document.getElementById('pej-sekretaris-nama') || {}).value || '').trim(), tipe: 'string' },
-          { key: 'sekretarisNip', value: ((document.getElementById('pej-sekretaris-nip') || {}).value || '').trim(), tipe: 'string' },
-          { key: 'showTtdSekretaris', value: (document.getElementById('pej-sekretaris-show') || {}).checked ? 'TRUE' : 'FALSE', tipe: 'boolean' },
-          { key: 'bendaharaNama', value: ((document.getElementById('pej-bendahara-nama') || {}).value || '').trim(), tipe: 'string' },
-          { key: 'bendaharaNip', value: ((document.getElementById('pej-bendahara-nip') || {}).value || '').trim(), tipe: 'string' },
-          { key: 'showTtdBendahara', value: (document.getElementById('pej-bendahara-show') || {}).checked ? 'TRUE' : 'FALSE', tipe: 'boolean' },
-          { key: 'pjPortalNama', value: ((document.getElementById('pjPortal-nama') || {}).value || '').trim(), tipe: 'string' },
-          { key: 'pjPortalWa', value: ((document.getElementById('pjPortal-wa') || {}).value || '').trim(), tipe: 'string' },
-          { key: 'pjDokumenNama', value: ((document.getElementById('pjDokumen-nama') || {}).value || '').trim(), tipe: 'string' },
-          { key: 'pjDokumenWa', value: ((document.getElementById('pjDokumen-wa') || {}).value || '').trim(), tipe: 'string' },
-          { key: 'pjKeuanganNama', value: ((document.getElementById('pjKeuangan-nama') || {}).value || '').trim(), tipe: 'string' },
-          { key: 'pjKeuanganWa', value: ((document.getElementById('pjKeuangan-wa') || {}).value || '').trim(), tipe: 'string' },
-          { key: 'pjKehadiranNama', value: ((document.getElementById('pjKehadiran-nama') || {}).value || '').trim(), tipe: 'string' },
-          { key: 'pjKehadiranWa', value: ((document.getElementById('pjKehadiran-wa') || {}).value || '').trim(), tipe: 'string' }
-        ];
-        savePengaturanEntries(entries, document.getElementById('btn-save-identitas'), 'Pengaturan Identitas, Cetak & PJ berhasil disimpan.');
-      });
-    }
-
-    // Tombol Ambil dari Data Guru
-    var pickBtns = document.querySelectorAll('.btn-pick-pejabat');
-    for (var i = 0; i < pickBtns.length; i++) {
-      pickBtns[i].addEventListener('click', function () {
-        var prefix = this.getAttribute('data-prefix');
-        var aktifGuru = state.guruList.filter(function (g) {
-          return String(getField(g, ['Status_Aktif', 'statusAktif'], 'AKTIF')).toUpperCase() === 'AKTIF';
-        });
-        l.openModal({
-          id: 'modal-pick-guru-pejabat',
-          title: 'Ambil Nama & NIP dari Data Guru',
-          subtitle: 'Pilih guru untuk mengisi kolom penandatangan',
-          size: 'sm',
-          bodyHtml:
-            '<select id="pick-guru-sel" class="select-field">' +
-              '<option value="">-- Pilih Guru --</option>' +
-              aktifGuru.map(function (g) {
-                var id = getField(g, ['ID_Guru', 'idGuru'], '');
-                var nm = getField(g, ['Nama_Gelar', 'namaGelar'], 'Guru');
-                var jb = getField(g, ['Jabatan', 'jabatan'], '');
-                return '<option value="' + c.escapeHtml(id) + '">' + c.escapeHtml(nm + (jb ? ' (' + jb + ')' : '')) + '</option>';
-              }).join('') +
-            '</select>',
-          footerHtml:
-            '<button type="button" class="btn-secondary" data-modal-close="modal-pick-guru-pejabat">Batal</button>' +
-            '<button type="button" id="btn-apply-pick-guru" class="btn-primary">Gunakan</button>',
-          onMount: function () {
-            var applyBtn = document.getElementById('btn-apply-pick-guru');
-            if (!applyBtn) return;
-            applyBtn.addEventListener('click', function () {
-              var gid = (document.getElementById('pick-guru-sel') || {}).value || '';
-              var guru = aktifGuru.find(function (g) { return getField(g, ['ID_Guru', 'idGuru'], '') === gid; });
-              if (!guru) return;
-              var nmEl = document.getElementById('pej-' + prefix + '-nama');
-              var nipEl = document.getElementById('pej-' + prefix + '-nip');
-              if (nmEl) nmEl.value = getField(guru, ['Nama_Gelar', 'namaGelar'], '');
-              if (nipEl) nipEl.value = getField(guru, ['NIP_NUPTK', 'nipNuptk'], '');
-              l.closeModal('modal-pick-guru-pejabat');
-              c.showToast('Nama & NIP disalin ke formulir. Klik Simpan untuk menyimpan permanen.', 'info', 2800);
-            });
+    l.openModal({
+      id: 'modal-kop-surat',
+      title: 'Kop Surat & Format Cetak',
+      size: 'lg',
+      bodyHtml:
+        '<form id="form-kop-surat" class="flex flex-col gap-3">' +
+          '<div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">' +
+            '<div><label class="form-label" for="id-kop1">Kop Baris 1</label><input id="id-kop1" class="input-field" value="' + c.escapeHtml(getSetting('kopBaris1', '')) + '"></div>' +
+            '<div><label class="form-label" for="id-kop2">Kop Baris 2</label><input id="id-kop2" class="input-field" value="' + c.escapeHtml(getSetting('kopBaris2', '')) + '"></div>' +
+            '<div><label class="form-label" for="id-kop3">Kop Baris 3</label><input id="id-kop3" class="input-field" value="' + c.escapeHtml(getSetting('kopBaris3', '')) + '"></div>' +
+            '<div><label class="form-label" for="id-kop4">Kop Baris 4 (Alamat / Kontak)</label><input id="id-kop4" class="input-field" value="' + c.escapeHtml(getSetting('kopBaris4', '')) + '"></div>' +
+          '</div>' +
+          '<div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">' +
+            '<div><label class="form-label" for="id-paper">Kertas</label><select id="id-paper" class="select-field"><option value="A4"' + (getSetting('paperSize', 'A4') === 'A4' ? ' selected' : '') + '>A4 (210\u00d7297mm)</option><option value="F4"' + (getSetting('paperSize', 'A4') === 'F4' ? ' selected' : '') + '>F4 (215\u00d7330mm)</option></select></div>' +
+            '<div><label class="form-label" for="id-font">Font Cetak</label><select id="id-font" class="select-field"><option value="Arial"' + (getSetting('printFont', 'Arial') === 'Arial' ? ' selected' : '') + '>Arial</option><option value="Times New Roman"' + (getSetting('printFont', 'Arial') === 'Times New Roman' ? ' selected' : '') + '>Times New Roman</option></select></div>' +
+            '<div><label class="form-label" for="id-fontsize">Ukuran Font (pt)</label><select id="id-fontsize" class="select-field"><option value="10"' + (String(getSetting('printFontSizePt', '11')) === '10' ? ' selected' : '') + '>10 pt</option><option value="11"' + (String(getSetting('printFontSizePt', '11')) === '11' ? ' selected' : '') + '>11 pt</option><option value="12"' + (String(getSetting('printFontSizePt', '11')) === '12' ? ' selected' : '') + '>12 pt</option></select></div>' +
+            '<div><label class="form-label" for="id-nomor-tpl">Template Nomor Surat *</label><input id="id-nomor-tpl" class="input-field" value="' + c.escapeHtml(getSetting('nomorSuratTemplate', '{NO3}/MGMP-MTK.R2/{BLN_ROM}/{THN}')) + '" required></div>' +
+          '</div>' +
+          '<div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">' +
+            '<div><label class="form-label" for="id-mt">Margin Atas (mm)</label><input id="id-mt" type="number" min="5" max="50" class="input-field" value="' + c.parseSheetNumber(getSetting('marginTopMm', 20), 20) + '"></div>' +
+            '<div><label class="form-label" for="id-mb">Margin Bawah (mm)</label><input id="id-mb" type="number" min="5" max="50" class="input-field" value="' + c.parseSheetNumber(getSetting('marginBottomMm', 20), 20) + '"></div>' +
+            '<div><label class="form-label" for="id-ml">Margin Kiri (mm)</label><input id="id-ml" type="number" min="5" max="50" class="input-field" value="' + c.parseSheetNumber(getSetting('marginLeftMm', 25), 25) + '"></div>' +
+            '<div><label class="form-label" for="id-mr">Margin Kanan (mm)</label><input id="id-mr" type="number" min="5" max="50" class="input-field" value="' + c.parseSheetNumber(getSetting('marginRightMm', 20), 20) + '"></div>' +
+          '</div>' +
+        '</form>',
+      footerHtml:
+        '<button type="button" class="btn-secondary" data-modal-close="modal-kop-surat">Batal</button>' +
+        '<button type="submit" form="form-kop-surat" id="btn-save-kop-surat" class="btn-primary">Simpan Kop &amp; Format</button>',
+      onMount: function () {
+        var form = document.getElementById('form-kop-surat');
+        if (!form) return;
+        form.addEventListener('submit', function (evt) {
+          evt.preventDefault();
+          var tpl = ((document.getElementById('id-nomor-tpl') || {}).value || '').trim();
+          if (tpl.indexOf('{NO3}') === -1 && tpl.indexOf('{NO}') === -1) {
+            c.showToast('Template Nomor Surat wajib memuat token {NO3} atau {NO}.', 'warning', 4200);
+            return;
           }
+          var entries = [
+            { key: 'kopBaris1', value: ((document.getElementById('id-kop1') || {}).value || '').trim(), tipe: 'string' },
+            { key: 'kopBaris2', value: ((document.getElementById('id-kop2') || {}).value || '').trim(), tipe: 'string' },
+            { key: 'kopBaris3', value: ((document.getElementById('id-kop3') || {}).value || '').trim(), tipe: 'string' },
+            { key: 'kopBaris4', value: ((document.getElementById('id-kop4') || {}).value || '').trim(), tipe: 'string' },
+            { key: 'paperSize', value: (document.getElementById('id-paper') || {}).value || 'A4', tipe: 'string' },
+            { key: 'printFont', value: (document.getElementById('id-font') || {}).value || 'Arial', tipe: 'string' },
+            { key: 'printFontSizePt', value: String(c.clamp(c.parseSheetNumber((document.getElementById('id-fontsize') || {}).value, 11), 10, 12)), tipe: 'number' },
+            { key: 'marginTopMm', value: String(c.clamp(c.parseSheetNumber((document.getElementById('id-mt') || {}).value, 20), 5, 50)), tipe: 'number' },
+            { key: 'marginBottomMm', value: String(c.clamp(c.parseSheetNumber((document.getElementById('id-mb') || {}).value, 20), 5, 50)), tipe: 'number' },
+            { key: 'marginLeftMm', value: String(c.clamp(c.parseSheetNumber((document.getElementById('id-ml') || {}).value, 25), 5, 50)), tipe: 'number' },
+            { key: 'marginRightMm', value: String(c.clamp(c.parseSheetNumber((document.getElementById('id-mr') || {}).value, 20), 5, 50)), tipe: 'number' },
+            { key: 'nomorSuratTemplate', value: tpl, tipe: 'string' }
+          ];
+          savePengaturanEntries(entries, document.getElementById('btn-save-kop-surat'), 'Kop surat & format cetak berhasil disimpan.');
         });
-      });
-    }
+      }
+    });
+  }
 
-    // Upload Aset Raster Terkompresi
-    var uploadInputs = document.querySelectorAll('.input-asset-upload');
-    for (var u = 0; u < uploadInputs.length; u++) {
-      uploadInputs[u].addEventListener('change', function () {
-        var file = this.files && this.files[0];
-        var assetKey = this.getAttribute('data-asset-key');
-        this.value = '';
-        if (!file || !assetKey) return;
-        handleAssetFileUpload(assetKey, file);
-      });
-    }
+  /* --------------------------------------------------------------------
+   * Modal: Pejabat Penandatangan Dokumen Resmi
+   * -------------------------------------------------------------------- */
+  function openPejabatModal() {
+    var c = Core();
+    var l = Layout();
+    l.openModal({
+      id: 'modal-pejabat',
+      title: 'Pejabat Penandatangan Dokumen Resmi',
+      size: 'lg',
+      bodyHtml:
+        '<form id="form-pejabat" class="grid grid-cols-1 md:grid-cols-3 gap-3">' +
+          renderPejabatBox('ketua', 'Ketua', 'ketuaNama', 'ketuaNip', 'showTtdKetua') +
+          renderPejabatBox('sekretaris', 'Sekretaris', 'sekretarisNama', 'sekretarisNip', 'showTtdSekretaris') +
+          renderPejabatBox('bendahara', 'Bendahara', 'bendaharaNama', 'bendaharaNip', 'showTtdBendahara') +
+        '</form>',
+      footerHtml:
+        '<button type="button" class="btn-secondary" data-modal-close="modal-pejabat">Batal</button>' +
+        '<button type="submit" form="form-pejabat" id="btn-save-pejabat" class="btn-primary">Simpan Pejabat</button>',
+      onMount: function (el) {
+        var pickBtns = el.querySelectorAll('.btn-pick-pejabat');
+        for (var i = 0; i < pickBtns.length; i++) {
+          pickBtns[i].addEventListener('click', function () {
+            var prefix = this.getAttribute('data-prefix');
+            var aktifGuru = state.guruList.filter(function (g) {
+              return String(getField(g, ['Status_Aktif', 'statusAktif'], 'AKTIF')).toUpperCase() === 'AKTIF';
+            });
+            l.openModal({
+              id: 'modal-pick-guru-pejabat',
+              title: 'Ambil Nama & NIP dari Data Guru',
+              subtitle: 'Pilih guru untuk mengisi kolom penandatangan',
+              size: 'sm',
+              bodyHtml:
+                '<select id="pick-guru-sel" class="select-field">' +
+                  '<option value="">-- Pilih Guru --</option>' +
+                  aktifGuru.map(function (g) {
+                    var id = getField(g, ['ID_Guru', 'idGuru'], '');
+                    var nm = getField(g, ['Nama_Gelar', 'namaGelar'], 'Guru');
+                    var jb = getField(g, ['Jabatan', 'jabatan'], '');
+                    return '<option value="' + c.escapeHtml(id) + '">' + c.escapeHtml(nm + (jb ? ' (' + jb + ')' : '')) + '</option>';
+                  }).join('') +
+                '</select>',
+              footerHtml:
+                '<button type="button" class="btn-secondary" data-modal-close="modal-pick-guru-pejabat">Batal</button>' +
+                '<button type="button" id="btn-apply-pick-guru" class="btn-primary">Gunakan</button>',
+              onMount: function () {
+                var applyBtn = document.getElementById('btn-apply-pick-guru');
+                if (!applyBtn) return;
+                applyBtn.addEventListener('click', function () {
+                  var gid = (document.getElementById('pick-guru-sel') || {}).value || '';
+                  var guru = aktifGuru.find(function (g) { return getField(g, ['ID_Guru', 'idGuru'], '') === gid; });
+                  if (!guru) return;
+                  var nmEl = document.getElementById('pej-' + prefix + '-nama');
+                  var nipEl = document.getElementById('pej-' + prefix + '-nip');
+                  if (nmEl) nmEl.value = getField(guru, ['Nama_Gelar', 'namaGelar'], '');
+                  if (nipEl) nipEl.value = getField(guru, ['NIP_NUPTK', 'nipNuptk'], '');
+                  l.closeModal('modal-pick-guru-pejabat');
+                  c.showToast('Nama & NIP disalin ke formulir. Klik Simpan untuk menyimpan permanen.', 'info', 2800);
+                });
+              }
+            });
+          });
+        }
 
-    // Canvas Pad TTD Digital
-    var padBtns = document.querySelectorAll('.btn-open-ttd-pad');
-    for (var p = 0; p < padBtns.length; p++) {
-      padBtns[p].addEventListener('click', function () {
-        openTtdCanvasPadModal(this.getAttribute('data-asset-key'), this.getAttribute('data-asset-label'));
-      });
-    }
+        var form = el.querySelector('#form-pejabat');
+        if (!form) return;
+        form.addEventListener('submit', function (evt) {
+          evt.preventDefault();
+          var entries = [
+            { key: 'ketuaNama', value: ((document.getElementById('pej-ketua-nama') || {}).value || '').trim(), tipe: 'string' },
+            { key: 'ketuaNip', value: ((document.getElementById('pej-ketua-nip') || {}).value || '').trim(), tipe: 'string' },
+            { key: 'showTtdKetua', value: (document.getElementById('pej-ketua-show') || {}).checked ? 'TRUE' : 'FALSE', tipe: 'boolean' },
+            { key: 'sekretarisNama', value: ((document.getElementById('pej-sekretaris-nama') || {}).value || '').trim(), tipe: 'string' },
+            { key: 'sekretarisNip', value: ((document.getElementById('pej-sekretaris-nip') || {}).value || '').trim(), tipe: 'string' },
+            { key: 'showTtdSekretaris', value: (document.getElementById('pej-sekretaris-show') || {}).checked ? 'TRUE' : 'FALSE', tipe: 'boolean' },
+            { key: 'bendaharaNama', value: ((document.getElementById('pej-bendahara-nama') || {}).value || '').trim(), tipe: 'string' },
+            { key: 'bendaharaNip', value: ((document.getElementById('pej-bendahara-nip') || {}).value || '').trim(), tipe: 'string' },
+            { key: 'showTtdBendahara', value: (document.getElementById('pej-bendahara-show') || {}).checked ? 'TRUE' : 'FALSE', tipe: 'boolean' }
+          ];
+          savePengaturanEntries(entries, document.getElementById('btn-save-pejabat'), 'Pejabat penandatangan berhasil disimpan.');
+        });
+      }
+    });
+  }
+
+  /* --------------------------------------------------------------------
+   * Modal: PJ 4 Halaman Portal
+   * -------------------------------------------------------------------- */
+  function openPjPortalModal() {
+    var c = Core();
+    var l = Layout();
+    l.openModal({
+      id: 'modal-pj-portal',
+      title: 'Penanggung Jawab (PJ) 4 Halaman Portal',
+      size: 'lg',
+      bodyHtml:
+        '<form id="form-pj-portal" class="grid grid-cols-1 sm:grid-cols-2 gap-3">' +
+          renderPjInputs('pjPortal', 'PJ Halaman Portal', 'pjPortalNama', 'pjPortalWa') +
+          renderPjInputs('pjDokumen', 'PJ Halaman Dokumen', 'pjDokumenNama', 'pjDokumenWa') +
+          renderPjInputs('pjKeuangan', 'PJ Halaman Keuangan', 'pjKeuanganNama', 'pjKeuanganWa') +
+          renderPjInputs('pjKehadiran', 'PJ Halaman Kehadiran', 'pjKehadiranNama', 'pjKehadiranWa') +
+        '</form>',
+      footerHtml:
+        '<button type="button" class="btn-secondary" data-modal-close="modal-pj-portal">Batal</button>' +
+        '<button type="submit" form="form-pj-portal" id="btn-save-pj-portal" class="btn-primary">Simpan PJ Portal</button>',
+      onMount: function (el) {
+        var form = el.querySelector('#form-pj-portal');
+        if (!form) return;
+        form.addEventListener('submit', function (evt) {
+          evt.preventDefault();
+          var entries = [
+            { key: 'pjPortalNama', value: ((document.getElementById('pjPortal-nama') || {}).value || '').trim(), tipe: 'string' },
+            { key: 'pjPortalWa', value: ((document.getElementById('pjPortal-wa') || {}).value || '').trim(), tipe: 'string' },
+            { key: 'pjDokumenNama', value: ((document.getElementById('pjDokumen-nama') || {}).value || '').trim(), tipe: 'string' },
+            { key: 'pjDokumenWa', value: ((document.getElementById('pjDokumen-wa') || {}).value || '').trim(), tipe: 'string' },
+            { key: 'pjKeuanganNama', value: ((document.getElementById('pjKeuangan-nama') || {}).value || '').trim(), tipe: 'string' },
+            { key: 'pjKeuanganWa', value: ((document.getElementById('pjKeuangan-wa') || {}).value || '').trim(), tipe: 'string' },
+            { key: 'pjKehadiranNama', value: ((document.getElementById('pjKehadiran-nama') || {}).value || '').trim(), tipe: 'string' },
+            { key: 'pjKehadiranWa', value: ((document.getElementById('pjKehadiran-wa') || {}).value || '').trim(), tipe: 'string' }
+          ];
+          savePengaturanEntries(entries, document.getElementById('btn-save-pj-portal'), 'PJ 4 halaman Portal berhasil disimpan.');
+        });
+      }
+    });
+  }
+
+  /* --------------------------------------------------------------------
+   * Modal: Aset Logo, Maskot & TTD Digital
+   * -------------------------------------------------------------------- */
+  function openAsetModal() {
+    var c = Core();
+    var l = Layout();
+    var mergedAssets = getMergedAssets();
+
+    var assetsCardsHtml = ASSET_SPECS.map(function (spec) {
+      var src = mergedAssets[spec.key] || c.getAssetOrDefault(mergedAssets, spec.key) || '';
+      var maxKb = Math.round(spec.maxBytes / 1024);
+      return (
+        '<div class="rounded-2xl bg-slate-50/90 border border-slate-200/80 p-3.5 flex flex-col justify-between gap-2.5">' +
+          '<div>' +
+            '<div class="flex items-center justify-between gap-1.5">' +
+              '<span class="text-xs font-extrabold text-slate-900">' + c.escapeHtml(spec.label) + '</span>' +
+              '<span class="badge ' + (spec.group === 'Publik' ? 'badge-blue' : 'badge-amber') + ' text-[10px]">' + c.escapeHtml(spec.group) + '</span>' +
+            '</div>' +
+            '<div class="text-[11px] text-slate-500 mt-0.5">Maks. ' + spec.maxWidth + '\u00d7' + spec.maxHeight + ' px \u2022 \u2264 ' + maxKb + ' KB</div>' +
+            '<div class="mt-2 h-24 rounded-xl bg-white border border-slate-200/80 flex items-center justify-center p-2 overflow-hidden">' +
+              (src
+                ? '<img src="' + c.escapeHtml(src) + '" alt="' + c.escapeHtml(spec.label) + '" class="max-h-full max-w-full object-contain">'
+                : '<span class="text-[11px] text-slate-400">Belum diunggah</span>') +
+            '</div>' +
+          '</div>' +
+          '<div class="flex items-center gap-1.5 flex-wrap">' +
+            '<label class="btn-secondary text-[11px] px-2.5 py-1.5 cursor-pointer flex-1 text-center">' +
+              '<span>Unggah Gambar</span>' +
+              '<input type="file" accept="image/png,image/jpeg,image/webp" class="is-hidden input-asset-upload" data-asset-key="' + c.escapeHtml(spec.key) + '">' +
+            '</label>' +
+            (spec.canDraw
+              ? '<button type="button" class="btn-primary text-[11px] px-2.5 py-1.5 btn-open-ttd-pad" data-asset-key="' + c.escapeHtml(spec.key) + '" data-asset-label="' + c.escapeHtml(spec.label) + '">Gambar TTD</button>'
+              : '') +
+          '</div>' +
+        '</div>'
+      );
+    }).join('');
+
+    l.openModal({
+      id: 'modal-aset-sistem',
+      title: 'Aset Logo, Maskot & TTD Digital',
+      subtitle: 'Gambar dikompres otomatis di perangkat. File aset lama otomatis dibersihkan pasca-simpan.',
+      size: 'lg',
+      bodyHtml: '<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">' + assetsCardsHtml + '</div>',
+      footerHtml: '<button type="button" class="btn-secondary" data-modal-close="modal-aset-sistem">Tutup</button>',
+      onMount: function (el) {
+        var uploadInputs = el.querySelectorAll('.input-asset-upload');
+        for (var u = 0; u < uploadInputs.length; u++) {
+          uploadInputs[u].addEventListener('change', function () {
+            var file = this.files && this.files[0];
+            var assetKey = this.getAttribute('data-asset-key');
+            this.value = '';
+            if (!file || !assetKey) return;
+            handleAssetFileUpload(assetKey, file);
+          });
+        }
+        var padBtns = el.querySelectorAll('.btn-open-ttd-pad');
+        for (var p = 0; p < padBtns.length; p++) {
+          padBtns[p].addEventListener('click', function () {
+            openTtdCanvasPadModal(this.getAttribute('data-asset-key'), this.getAttribute('data-asset-label'));
+          });
+        }
+      }
+    });
+  }
+
+  function bindTabIdentitasEvents() {
+    var btnKop = document.getElementById('btn-open-kop-surat');
+    if (btnKop) btnKop.addEventListener('click', openKopSuratModal);
+
+    var btnPejabat = document.getElementById('btn-open-pejabat');
+    if (btnPejabat) btnPejabat.addEventListener('click', openPejabatModal);
+
+    var btnPjPortal = document.getElementById('btn-open-pj-portal');
+    if (btnPjPortal) btnPjPortal.addEventListener('click', openPjPortalModal);
+
+    var btnAset = document.getElementById('btn-open-aset');
+    if (btnAset) btnAset.addEventListener('click', openAsetModal);
   }
 
   function handleAssetFileUpload(assetKey, file) {
@@ -2396,6 +2475,21 @@
       });
   }
 
+  /* Log_Aktivitas hanya menyimpan Actor_ID (kode guru), bukan nama \u2014 sebelumnya
+   * kolom "Aktor" di tabel log menampilkan kode ID mentah. Fungsi ini menelusuri
+   * state.guruList untuk menampilkan NAMA GURU, dengan fallback ke ID jika guru
+   * tidak ditemukan (mis. akun sudah dihapus) atau aktor adalah sistem. */
+  function resolveActorName(actorId) {
+    var id = String(actorId || '').trim();
+    if (!id) return '-';
+    if (id.toUpperCase() === 'SYSTEM' || id.toUpperCase() === 'KETUA') return id;
+    var guru = state.guruList.find(function (g) {
+      return String(getField(g, ['ID_Guru', 'idGuru'], '')) === id;
+    });
+    if (!guru) return id;
+    return getField(guru, ['Nama_Gelar', 'namaGelar'], id);
+  }
+
   function renderTabLog(main) {
     var c = Core();
     var l = Layout();
@@ -2416,7 +2510,7 @@
         mod + ' ' +
         getField(row, ['Aksi', 'aksi'], '') + ' ' +
         getField(row, ['Ringkasan', 'ringkasan'], '') + ' ' +
-        getField(row, ['Actor_ID', 'actorId'], '') + ' ' +
+        resolveActorName(getField(row, ['Actor_ID', 'actorId'], '')) + ' ' +
         getField(row, ['Target_ID', 'targetId'], '')
       ).toLowerCase();
       return hay.indexOf(q) !== -1;
@@ -2464,7 +2558,7 @@
           var wkt = c.formatTanggalWIB(getField(row, ['Waktu_WIB', 'waktuWIB'], ''), { shortMonth: true, withTime: true });
           var mod = getField(row, ['Modul', 'modul'], '-');
           var aksi = getField(row, ['Aksi', 'aksi'], '-');
-          var actor = getField(row, ['Actor_ID', 'actorId'], '-');
+          var actor = resolveActorName(getField(row, ['Actor_ID', 'actorId'], '-'));
           var ringkas = getField(row, ['Ringkasan', 'ringkasan'], '-');
           return (
             '<tr>' +
