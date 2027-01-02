@@ -2889,7 +2889,7 @@
 
     printArea.innerHTML =
       '<div style="font-family:\'Plus Jakarta Sans\',Arial,sans-serif;color:#0F172A;padding:12px;">' +
-        global.AppExportDoc.buildKopHtml(p, state.protectedAssets) +
+        global.AppExportDoc.buildKopHtml(p, Object.assign({}, state.publicAssets || {}, state.protectedAssets || {})) +
 
         '<div style="text-align:center;margin-bottom:14px;">' +
           '<div style="font-size:14px;font-weight:800;text-transform:uppercase;">LAPORAN REKAPITULASI KEUANGAN KAS</div>' +
