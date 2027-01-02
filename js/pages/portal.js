@@ -886,8 +886,13 @@
           '<button type="button" id="btn-portal-top-logout" class="lg:hidden absolute top-3 right-3 z-20 shrink-0 rounded-xl bg-white/80 hover:bg-white border border-blue-200/80 px-2.5 py-1.5 text-[11px] font-bold text-blue-700 inline-flex items-center gap-1">' +
             l.getIcon('logout', 13) + '<span>Keluar</span>' +
           '</button>' +
-          '<div class="grid grid-cols-[84px_1fr] sm:grid-cols-[118px_1fr] lg:grid-cols-[140px_1fr] items-center gap-3 sm:gap-5 relative z-10">' +
-            '<div class="w-[84px] h-[84px] sm:w-[118px] sm:h-[118px] lg:w-[136px] lg:h-[136px] rounded-2xl bg-white/80 border border-blue-200/80 backdrop-blur-sm flex items-center justify-center p-1.5 sm:p-2 shrink-0">' +
+          /* flex-row (BUKAN grid, BUKAN flex-col) dipakai sengaja agar di semua
+           * ukuran layar maskot selalu tetap di kolom kiri (lebar tetap) dan
+           * seluruh teks (Selamat Datang! -> Nama -> Waktu) selalu satu blok di
+           * kanannya -- Nama TIDAK PERNAH jatuh ke bawah maskot, melainkan
+           * selalu tepat di bawah baris "Selamat Datang !". */
+          '<div class="flex flex-row items-center gap-3 sm:gap-5 relative z-10">' +
+            '<div class="w-16 h-16 sm:w-24 sm:h-24 lg:w-28 lg:h-28 rounded-2xl bg-white/80 border border-blue-200/80 backdrop-blur-sm flex items-center justify-center p-1.5 sm:p-2 shrink-0">' +
               '<img id="portal-maskot-img" src="' + c.escapeHtml(maskotSrc) + '" alt="Maskot SIGMA R-2" class="w-full h-full object-contain drop-shadow-md">' +
             '</div>' +
             '<div class="min-w-0 flex-1 pr-16 lg:pr-0">' +
