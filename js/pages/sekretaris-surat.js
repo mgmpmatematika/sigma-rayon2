@@ -1941,7 +1941,14 @@
    * ========================================================================== */
 
   function buildKopHtml(cfg) {
-    return global.AppExportDoc.buildKopHtml(cfg, {});
+    /* BUG LAMA: memanggil dengan assets {} (kosong total) sehingga kop surat
+     * Sekretaris (Surat & Notulensi) TIDAK PERNAH menampilkan logo Pemkab
+     * maupun logo SIGMA asli, selalu placeholder default. Modul ini berjalan
+     * terpisah dari state utama Sekretaris, sehingga digabung dari 2 cache
+     * sinkron: SigmaAssetCache (aset terproteksi: logoPemkab, TTD) dan
+     * SigmaPublicAssetCache (aset publik: logoSigma, maskot) yang dipelihara
+     * core.js setiap kali aset dimuat/disimpan di halaman mana pun. */
+    return global.AppExportDoc.buildKopHtml(cfg, Object.assign({}, global.SigmaPublicAssetCache || {}, global.SigmaAssetCache || {}));
   }
 
   function ttdBox(key) {
