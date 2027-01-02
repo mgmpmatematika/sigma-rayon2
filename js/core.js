@@ -22,7 +22,7 @@
   /**
    * WAJIB sinkron eksak dengan APP_VERSION di sw.js dan apiVersion di GAS.
    */
-  var APP_CLIENT_VERSION = '5.1.4';
+  var APP_CLIENT_VERSION = '5.1.5';
 
   var IDLE_LOCK_MS = 5 * 60 * 1000;        // 5 menit wall-clock idle lock
   var CLOCK_SKEW_BACKWARD_MS = 60 * 1000;  // Deteksi mundur jam > 60 detik
