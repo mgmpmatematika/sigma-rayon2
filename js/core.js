@@ -22,7 +22,7 @@
   /**
    * WAJIB sinkron eksak dengan APP_VERSION di sw.js dan apiVersion di GAS.
    */
-  var APP_CLIENT_VERSION = '5.1.3';
+  var APP_CLIENT_VERSION = '5.1.2';
 
   var IDLE_LOCK_MS = 5 * 60 * 1000;        // 5 menit wall-clock idle lock
   var CLOCK_SKEW_BACKWARD_MS = 60 * 1000;  // Deteksi mundur jam > 60 detik
@@ -1035,6 +1035,7 @@
   }
 
   function savePublicAssets(assetsObj, version) {
+    global.SigmaPublicAssetCache = Object.assign({}, global.SigmaPublicAssetCache, assetsObj);
     if (!assetsObj || typeof assetsObj !== 'object') return Promise.resolve();
     var keys = Object.keys(assetsObj);
     var tasks = [];
@@ -1062,6 +1063,11 @@
           map[items[i].name] = items[i].dataUri;
         }
       }
+      /* Cache sinkron (mirip SigmaAssetCache untuk aset terproteksi) agar modul
+       * yang tidak memiliki state.publicAssets sendiri (mis. sekretaris-surat.js,
+       * yang berjalan sebagai modul IIFE terpisah) tetap bisa mengambil logo
+       * publik (logoSigma/maskot) secara sinkron saat menyusun kop surat. */
+      global.SigmaPublicAssetCache = Object.assign({}, map);
       return map;
     });
   }
