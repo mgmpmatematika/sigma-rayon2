@@ -875,24 +875,27 @@
         }).join('');
 
     var maskotSrc = c.getAssetOrDefault(getMergedAssets(), 'maskot');
+    var nowParts0 = c.getWibNowParts();
+    var waktuAwal = c.formatTanggalWIB(nowParts0.dateStr, { withDay: true }) + ' • ' + nowParts0.timeStr.slice(0, 5) + ' WIB';
 
     main.innerHTML =
       '<div class="flex flex-col gap-4">' +
-        // Hero Sapaan Eksklusif Guru: Maskot (Kiri) + Sapaan Besar (Kanan) — selaras pola Beranda
-        '<section class="card-hero rounded-3xl bg-gradient-to-br from-blue-600 via-blue-700 to-indigo-800 text-white p-3.5 sm:p-5 shadow-md relative overflow-hidden">' +
-          '<button type="button" id="btn-portal-top-logout" class="lg:hidden absolute top-3 right-3 z-20 shrink-0 rounded-xl bg-white/15 hover:bg-white/25 border border-white/20 px-2.5 py-1.5 text-[11px] font-bold text-white inline-flex items-center gap-1">' +
+        // Hero Sapaan: desain senada kartu "Portal SIGMA" di Beranda (gradasi biru lembut),
+        // maskot terpisah di kolom kiri (proporsi sama persis dengan Beranda)
+        '<section class="card-hero rounded-3xl bg-gradient-to-br from-blue-50 via-sky-50 to-indigo-100 border border-blue-200/90 p-3.5 sm:p-5 shadow-sm relative overflow-hidden">' +
+          '<button type="button" id="btn-portal-top-logout" class="lg:hidden absolute top-3 right-3 z-20 shrink-0 rounded-xl bg-white/80 hover:bg-white border border-blue-200/80 px-2.5 py-1.5 text-[11px] font-bold text-blue-700 inline-flex items-center gap-1">' +
             l.getIcon('logout', 13) + '<span>Keluar</span>' +
           '</button>' +
-          '<div class="grid grid-cols-[64px_1fr] sm:grid-cols-[84px_1fr] items-center gap-3 sm:gap-4 relative z-10">' +
-            '<div class="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl bg-white/15 border border-white/25 backdrop-blur-sm flex items-center justify-center p-1.5 shrink-0">' +
+          '<div class="grid grid-cols-[84px_1fr] sm:grid-cols-[118px_1fr] lg:grid-cols-[140px_1fr] items-center gap-3 sm:gap-5 relative z-10">' +
+            '<div class="w-[84px] h-[84px] sm:w-[118px] sm:h-[118px] lg:w-[136px] lg:h-[136px] rounded-2xl bg-white/80 border border-blue-200/80 backdrop-blur-sm flex items-center justify-center p-1.5 sm:p-2 shrink-0">' +
               '<img id="portal-maskot-img" src="' + c.escapeHtml(maskotSrc) + '" alt="Maskot SIGMA R-2" class="w-full h-full object-contain drop-shadow-md">' +
             '</div>' +
             '<div class="min-w-0 flex-1 pr-16 lg:pr-0">' +
-              '<div class="text-xs sm:text-sm font-bold text-blue-100 tracking-wide">Selamat Datang !</div>' +
-              '<h1 id="portal-welcome-name" class="text-lg sm:text-2xl font-extrabold text-white tracking-tight leading-tight mt-0.5 whitespace-nowrap overflow-hidden">' +
+              '<div class="text-xs sm:text-sm font-bold text-blue-700 tracking-wide">Selamat Datang !</div>' +
+              '<h1 id="portal-welcome-name" class="font-extrabold text-blue-950 tracking-tight leading-tight mt-0.5 whitespace-nowrap overflow-hidden">' +
                 c.escapeHtml(sapaan) +
               '</h1>' +
-              (sekolah ? '<p class="text-xs text-blue-100/90 mt-1 truncate">' + c.escapeHtml(sekolah) + '</p>' : '') +
+              '<p id="portal-welcome-waktu" class="text-[11px] sm:text-xs text-slate-500 mt-1">' + c.escapeHtml(waktuAwal) + '</p>' +
             '</div>' +
           '</div>' +
         '</section>' +
@@ -961,6 +964,22 @@
         if (this.src !== c.DEFAULT_ASSETS.maskot) this.src = c.DEFAULT_ASSETS.maskot;
       };
     }
+
+    // Sapaan baris-2 (Bapak/Ibu + Nama) mengisi 1 baris penuh: membesar untuk nama
+    // pendek, mengecil otomatis (sampai batas minimum) agar nama panjang tetap utuh.
+    var welcomeNameEl = document.getElementById('portal-welcome-name');
+    if (welcomeNameEl && typeof c.fitTextOneLine === 'function') {
+      c.fitTextOneLine(welcomeNameEl, 26, 13);
+    }
+
+    // Jam WIB kecil di bawah nama, diperbarui tiap 30 detik selama Tab Portal aktif
+    if (state.portalClockTimerId) { clearInterval(state.portalClockTimerId); state.portalClockTimerId = null; }
+    state.portalClockTimerId = setInterval(function () {
+      var waktuEl = document.getElementById('portal-welcome-waktu');
+      if (!waktuEl) { clearInterval(state.portalClockTimerId); state.portalClockTimerId = null; return; }
+      var npNow = c.getWibNowParts();
+      waktuEl.textContent = c.formatTanggalWIB(npNow.dateStr, { withDay: true }) + ' • ' + npNow.timeStr.slice(0, 5) + ' WIB';
+    }, 30000);
 
     var jumpBtns = main.querySelectorAll('.btn-jump-tab');
     for (var j = 0; j < jumpBtns.length; j++) {
@@ -1373,14 +1392,9 @@
       '<div class="flex flex-col gap-4">' +
         '<div class="flex items-start justify-between gap-2 flex-wrap">' +
           '<h1 class="text-lg sm:text-xl font-extrabold text-slate-900">Rekap Kehadiran &amp; Leaderboard</h1>' +
-          '<div class="flex items-center gap-2 flex-wrap">' +
-            '<button type="button" id="btn-portal-print-pdf" class="btn-secondary text-xs px-3.5 py-2 inline-flex items-center gap-1.5">' +
-              l.getIcon('print', 14) + '<span>Cetak / PDF</span>' +
-            '</button>' +
-            '<button type="button" id="btn-portal-export-docx" class="btn-primary text-xs px-3.5 py-2 inline-flex items-center gap-1.5">' +
-              l.getIcon('download', 14) + '<span>Unduh DOCX</span>' +
-            '</button>' +
-          '</div>' +
+          '<button type="button" id="btn-portal-open-rekap" class="btn-primary text-xs px-3.5 py-2 inline-flex items-center gap-1.5">' +
+            l.getIcon('print', 14) + '<span>Cetak / Unduh Rekap</span>' +
+          '</button>' +
         '</div>' +
 
         // Ringkasan + Leaderboard Top 5 (MENIT)
@@ -1419,98 +1433,182 @@
         renderPjFooterBar('kehadiran') +
       '</div>';
 
-    var pdfBtn = document.getElementById('btn-portal-print-pdf');
-    if (pdfBtn) pdfBtn.addEventListener('click', function () { exportRekapKehadiran('pdf', att); });
-
-    var docxBtn = document.getElementById('btn-portal-export-docx');
-    if (docxBtn) docxBtn.addEventListener('click', function () { exportRekapKehadiran('docx', att); });
+    var openRekapBtn = document.getElementById('btn-portal-open-rekap');
+    if (openRekapBtn) openRekapBtn.addEventListener('click', function () { openRekapKehadiranModal(att); });
   }
 
-  function exportRekapKehadiran(format, att) {
+  /* Modal pilihan Rekap Kehadiran: Pribadi (riwayat guru yang login) atau
+   * Per Kegiatan (seluruh guru yang HADIR pada 1 kegiatan terpilih). Keduanya
+   * memakai AppExportDoc.printRekapKehadiran/downloadRekapKehadiranDocx yang
+   * SUDAH benar menyusun kop logo (Pemkab & SIGMA) dan tanda tangan, dengan
+   * assets gabungan (publicAssets + protectedAssets) yang benar \u2014 menggantikan
+   * jalur lama yang memanggil nama fungsi ExportDoc yang TIDAK PERNAH ada
+   * (exportTableDocx/printTableDocument), sehingga selalu jatuh ke fallback
+   * manual dengan kop tidak lengkap (hanya protectedAssets, logo SIGMA hilang).
+   */
+  function openRekapKehadiranModal(att) {
+    var c = Core();
+    var l = Layout();
+
+    var kegOptions = state.kegiatanList.slice().sort(function (a, b) {
+      return String(getField(b, ['Mulai_WIB', 'mulaiWIB'], '')).localeCompare(String(getField(a, ['Mulai_WIB', 'mulaiWIB'], '')));
+    }).map(function (k) {
+      var kid = getField(k, ['ID_Kegiatan', 'idKegiatan'], '');
+      var nm = getField(k, ['Nama_Kegiatan', 'namaKegiatan'], 'Kegiatan');
+      var tgl = c.formatTanggalWIB(getField(k, ['Mulai_WIB', 'mulaiWIB'], ''), { shortMonth: true });
+      return '<option value="' + c.escapeHtml(kid) + '">' + c.escapeHtml(nm) + ' \u2014 ' + c.escapeHtml(tgl) + '</option>';
+    }).join('');
+
+    l.openModal({
+      id: 'modal-rekap-kehadiran',
+      title: 'Cetak / Unduh Rekap Kehadiran',
+      size: 'md',
+      bodyHtml:
+        '<div class="flex flex-col gap-3">' +
+          '<div class="flex items-center gap-1 bg-slate-100 rounded-xl p-1">' +
+            '<button type="button" id="rekap-mode-pribadi" class="flex-1 rounded-lg px-2.5 py-2 text-xs font-bold bg-blue-600 text-white shadow-sm">Rekap Pribadi</button>' +
+            '<button type="button" id="rekap-mode-kegiatan" class="flex-1 rounded-lg px-2.5 py-2 text-xs font-bold bg-transparent text-slate-500">Per Kegiatan</button>' +
+          '</div>' +
+          '<div id="rekap-kegiatan-picker" class="hidden">' +
+            '<label class="form-label" for="rekap-kegiatan-select">Pilih Kegiatan</label>' +
+            '<select id="rekap-kegiatan-select" class="select-field text-xs">' + kegOptions + '</select>' +
+            '<p class="text-[11px] text-slate-500 mt-1">Hanya menampilkan guru yang tercatat HADIR pada kegiatan ini.</p>' +
+          '</div>' +
+          '<div class="grid grid-cols-2 gap-2 pt-1">' +
+            '<button type="button" id="rekap-btn-pdf" class="btn-secondary text-xs py-2.5 inline-flex items-center justify-center gap-1.5">' + l.getIcon('print', 13) + '<span>Cetak / PDF</span></button>' +
+            '<button type="button" id="rekap-btn-docx" class="btn-primary text-xs py-2.5 inline-flex items-center justify-center gap-1.5">' + l.getIcon('download', 13) + '<span>Unduh DOCX</span></button>' +
+          '</div>' +
+        '</div>',
+      onMount: function (el) {
+        var mode = 'pribadi';
+        var modePribadiBtn = el.querySelector('#rekap-mode-pribadi');
+        var modeKegiatanBtn = el.querySelector('#rekap-mode-kegiatan');
+        var pickerWrap = el.querySelector('#rekap-kegiatan-picker');
+
+        function setMode(m) {
+          mode = m;
+          var isPribadi = m === 'pribadi';
+          modePribadiBtn.className = 'flex-1 rounded-lg px-2.5 py-2 text-xs font-bold ' + (isPribadi ? 'bg-blue-600 text-white shadow-sm' : 'bg-transparent text-slate-500');
+          modeKegiatanBtn.className = 'flex-1 rounded-lg px-2.5 py-2 text-xs font-bold ' + (!isPribadi ? 'bg-blue-600 text-white shadow-sm' : 'bg-transparent text-slate-500');
+          pickerWrap.classList.toggle('hidden', isPribadi);
+        }
+        modePribadiBtn.addEventListener('click', function () { setMode('pribadi'); });
+        modeKegiatanBtn.addEventListener('click', function () { setMode('kegiatan'); });
+
+        function runExport(format) {
+          if (mode === 'kegiatan') {
+            var idKeg = (el.querySelector('#rekap-kegiatan-select') || {}).value || '';
+            if (!idKeg) { c.showToast('Pilih kegiatan terlebih dahulu.', 'warning'); return; }
+            runRekapPerKegiatan(idKeg, format);
+          } else {
+            runRekapPribadi(att, format);
+          }
+          l.closeModal('modal-rekap-kehadiran');
+        }
+
+        var pdfBtn = el.querySelector('#rekap-btn-pdf');
+        if (pdfBtn) pdfBtn.addEventListener('click', function () { runExport('pdf'); });
+        var docxBtn = el.querySelector('#rekap-btn-docx');
+        if (docxBtn) docxBtn.addEventListener('click', function () { runExport('docx'); });
+      }
+    });
+  }
+
+  /* Rekap Kehadiran Pribadi: 1 baris per kegiatan untuk guru yang sedang login. */
+  function runRekapPribadi(att, format) {
     var c = Core();
     var ex = ExportDoc();
     var guruName = getCurrentGuruName();
-    var nip = getField(state.guruProfile || {}, ['NIP_NUPTK', 'nipNuptk'], '-');
-    var sekolah = getField(state.guruProfile || {}, ['Asal_Sekolah', 'asalSekolah'], '-');
-    var todayFmt = c.formatTanggalWIB(c.getWibNowParts().dateStr, { withDay: false });
+    var jabatan = getField(state.guruProfile || {}, ['Jabatan', 'jabatan'], 'Anggota');
 
-    var tableRows = att.history.map(function (h, idx) {
-      return [
-        String(idx + 1),
-        c.formatTanggalWIB(h.mulaiWIB || h.waktuHadir, { shortMonth: true }),
-        h.namaKegiatan,
-        h.status,
-        h.selisihMenit !== null ? formatMenitLabel(h.selisihMenit) : '-'
-      ];
+    var rows = att.history.map(function (h) {
+      return {
+        namaGelar: guruName,
+        jabatan: jabatan,
+        statusKehadiran: h.status,
+        waktuDatang: h.waktuHadir ? c.formatTanggalWIB(h.waktuHadir, { shortMonth: true, withTime: true }).split(' ').slice(-1)[0] : '-',
+        waktuPulang: '-',
+        keterangan: h.namaKegiatan + (h.selisihMenit !== null && h.selisihMenit !== undefined ? ' (' + formatMenitLabel(h.selisihMenit) + ')' : '')
+      };
     });
 
-    var docPayload = {
-      title: 'REKAP KEHADIRAN ANGGOTA MGMP MATEMATIKA RAYON 2',
-      fileName: c.sanitizeFileName('Rekap_Kehadiran_' + guruName),
+    var payload = {
+      mode: 'kegiatan',
+      title: 'Rekap Kehadiran Pribadi',
+      subtitle: 'an. ' + guruName + ' \u2022 ' + att.hadir + ' dari ' + att.total + ' kegiatan (' + att.pct + '%)',
       settings: state.settings,
       assets: getMergedAssets(),
-      metaLines: [
-        ['Nama Guru', guruName],
-        ['NIP / NUPTK', nip],
-        ['Asal Sekolah', sekolah],
-        ['Persentase Kehadiran', att.pct + '% (' + att.hadir + ' dari ' + att.total + ' kegiatan)']
-      ],
-      tableHeaders: ['No', 'Tanggal', 'Nama Kegiatan', 'Status', 'Ketepatan (MENIT)'],
-      tableRows: tableRows,
-      dateLine: 'Pandeglang, ' + todayFmt,
-      signers: ['ketua', 'sekretaris']
+      rows: rows,
+      summary: { totalGuru: 1, totalHadir: att.hadir, persenHadir: att.pct, totalSakit: 0, totalIzin: att.izinSakit, totalTanpaKeterangan: Math.max(0, att.total - att.hadir - att.izinSakit) }
     };
 
     if (format === 'docx') {
-      if (ex && typeof ex.exportTableDocx === 'function') {
-        ex.exportTableDocx(docPayload);
-        return;
-      }
-      if (ex && typeof ex.exportDocx === 'function') {
-        ex.exportDocx(docPayload);
-        return;
-      }
-      c.showToast('Modul DOCX sedang memuat ulang. Gunakan opsi Cetak / PDF sebagai alternatif.', 'warning', 3500);
+      if (ex && typeof ex.downloadRekapKehadiranDocx === 'function') { ex.downloadRekapKehadiranDocx(payload); return; }
+      c.showToast('Modul DOCX belum siap. Coba lagi sesaat.', 'warning', 3500);
       return;
+    }
+    if (ex && typeof ex.printRekapKehadiran === 'function') { ex.printRekapKehadiran(payload); return; }
+    c.showToast('Modul cetak belum siap. Coba lagi sesaat.', 'warning', 3500);
+  }
+
+  /* Rekap Kehadiran Per Kegiatan: 1 baris per guru, HANYA yang tercatat HADIR
+   * (ada rekam presensi DATANG/PULANG) pada kegiatan terpilih. */
+  function runRekapPerKegiatan(idKegiatan, format) {
+    var c = Core();
+    var ex = ExportDoc();
+    var keg = state.kegiatanList.find(function (k) {
+      return String(getField(k, ['ID_Kegiatan', 'idKegiatan'], '')) === idKegiatan;
+    });
+    var judulKeg = keg ? getField(keg, ['Nama_Kegiatan', 'namaKegiatan'], 'Kegiatan') : 'Kegiatan';
+    var tglKeg = keg ? c.formatTanggalWIB(getField(keg, ['Mulai_WIB', 'mulaiWIB'], ''), { shortMonth: true, withDay: true }) : '-';
+
+    var recByGuru = {};
+    for (var i = 0; i < state.kehadiranList.length; i++) {
+      var r = state.kehadiranList[i];
+      if (String(getField(r, ['ID_Kegiatan', 'idKegiatan'], '')) !== idKegiatan) continue;
+      var tp = String(getField(r, ['Tipe_Presensi', 'tipePresensi'], '')).toUpperCase();
+      if (tp !== 'DATANG' && tp !== 'PULANG') continue;
+      var gid = String(getField(r, ['ID_Guru', 'idGuru'], ''));
+      if (!gid) continue;
+      if (!recByGuru[gid]) recByGuru[gid] = {};
+      recByGuru[gid][tp] = r;
     }
 
-    // Format PDF / Cetak Resmi melalui #print-area
-    if (ex && typeof ex.printTableDocument === 'function') {
-      ex.printTableDocument(docPayload);
-      return;
+    var rows = [];
+    for (var j = 0; j < state.guruPublicList.length; j++) {
+      var g = state.guruPublicList[j];
+      var gid2 = String(getField(g, ['ID_Guru', 'idGuru'], ''));
+      var recs = recByGuru[gid2];
+      if (!recs) continue; // hanya yang HADIR (ada rekam presensi)
+      var datangRec = recs.DATANG, pulangRec = recs.PULANG;
+      rows.push({
+        namaGelar: getField(g, ['Nama_Gelar', 'namaGelar'], 'Guru'),
+        jabatan: getField(g, ['Jabatan', 'jabatan'], 'Anggota'),
+        statusKehadiran: 'HADIR',
+        waktuDatang: datangRec ? c.formatTanggalWIB(getField(datangRec, ['Waktu_WIB', 'waktuWIB'], ''), { withTime: true }).split(' ').slice(-1)[0] : '-',
+        waktuPulang: pulangRec ? c.formatTanggalWIB(getField(pulangRec, ['Waktu_WIB', 'waktuWIB'], ''), { withTime: true }).split(' ').slice(-1)[0] : '-',
+        keterangan: '-'
+      });
     }
-    if (ex && typeof ex.printOfficialHtml === 'function') {
-      ex.printOfficialHtml(docPayload);
-      return;
-    }
+    rows.sort(function (a, b) { return String(a.namaGelar).localeCompare(String(b.namaGelar), 'id'); });
 
-    // Fallback aman langsung ke #print-area (tanpa menaruh .hidden)
-    var printArea = document.getElementById('print-area');
-    if (!printArea) { global.print(); return; }
-    var rowsHtml = tableRows.map(function (r) {
-      return '<tr>' + r.map(function (cell) {
-        return '<td style="border:1px solid #334155;padding:6px 8px;font-size:11pt;">' + c.escapeHtml(cell) + '</td>';
-      }).join('') + '</tr>';
-    }).join('');
-    printArea.innerHTML =
-      '<div style="font-family:Arial,sans-serif;color:#000;padding:12px;">' +
-        global.AppExportDoc.buildKopHtml(state.pengaturan, state.protectedAssets) +
-        '<h2 style="text-align:center;font-size:12pt;font-weight:700;margin:0 0 12px 0;">' + c.escapeHtml(docPayload.title) + '</h2>' +
-        '<table style="width:100%;margin-bottom:12px;font-size:11pt;">' +
-          '<tr><td style="width:180px;">Nama Guru</td><td>: ' + c.escapeHtml(guruName) + '</td></tr>' +
-          '<tr><td>NIP / NUPTK</td><td>: ' + c.escapeHtml(nip) + '</td></tr>' +
-          '<tr><td>Asal Sekolah</td><td>: ' + c.escapeHtml(sekolah) + '</td></tr>' +
-          '<tr><td>Capaian Kehadiran</td><td>: ' + c.escapeHtml(att.pct + '% (' + att.hadir + ' dari ' + att.total + ' kegiatan)') + '</td></tr>' +
-        '</table>' +
-        '<table style="width:100%;border-collapse:collapse;">' +
-          '<thead><tr>' + docPayload.tableHeaders.map(function (th) {
-            return '<th style="border:1px solid #334155;padding:6px 8px;background:#f1f5f9;text-align:left;font-size:11pt;">' + c.escapeHtml(th) + '</th>';
-          }).join('') + '</tr></thead>' +
-          '<tbody>' + rowsHtml + '</tbody>' +
-        '</table>' +
-        global.AppExportDoc.buildTtdHtml('ketua_sekretaris', state.pengaturan, state.protectedAssets) +
-      '</div>';
-    global.print();
+    var payload = {
+      mode: 'kegiatan',
+      title: 'Rekap Kehadiran Per Kegiatan',
+      subtitle: judulKeg + ' \u2022 ' + tglKeg,
+      settings: state.settings,
+      assets: getMergedAssets(),
+      rows: rows,
+      summary: { totalGuru: state.guruPublicList.length, totalHadir: rows.length, persenHadir: state.guruPublicList.length > 0 ? Math.round((rows.length / state.guruPublicList.length) * 100) : 0, totalSakit: 0, totalIzin: 0, totalTanpaKeterangan: Math.max(0, state.guruPublicList.length - rows.length) }
+    };
+
+    if (format === 'docx') {
+      if (ex && typeof ex.downloadRekapKehadiranDocx === 'function') { ex.downloadRekapKehadiranDocx(payload); return; }
+      c.showToast('Modul DOCX belum siap. Coba lagi sesaat.', 'warning', 3500);
+      return;
+    }
+    if (ex && typeof ex.printRekapKehadiran === 'function') { ex.printRekapKehadiran(payload); return; }
+    c.showToast('Modul cetak belum siap. Coba lagi sesaat.', 'warning', 3500);
   }
 
   /* ------------------------------------------------------------------------
