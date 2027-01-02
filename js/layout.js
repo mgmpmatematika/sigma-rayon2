@@ -707,10 +707,10 @@
     var overlay = document.createElement('div');
     overlay.className = 'splash-overlay z-splash no-print';
     overlay.innerHTML =
-      '<img id="splash-maskot-img" src="' + Core.escapeHtml(maskotSrc) + '" alt="Maskot SIGMA R-2" style="width:min(94vw,64vh);height:min(94vw,64vh);object-fit:contain;filter:drop-shadow(0 22px 30px rgba(2,6,23,0.45));">' +
+      '<img id="splash-maskot-img" src="' + Core.escapeHtml(maskotSrc) + '" alt="Maskot SIGMA R-2" style="width:min(78vw,53vh);height:min(78vw,53vh);object-fit:contain;filter:drop-shadow(0 22px 30px rgba(2,6,23,0.45));">' +
       '<div style="text-align:center;width:100%;">' +
-        '<div style="font-size:min(17vw,11vh);font-weight:800;letter-spacing:-0.03em;line-height:1.05;white-space:nowrap;text-shadow:0 2px 0 #1e3a8a,0 5px 0 #172554,0 12px 22px rgba(0,0,0,.35);">SIGMA R-2</div>' +
-        '<div style="font-size:min(4.7vw,3.2vh);font-weight:600;color:#DBEAFE;margin-top:14px;white-space:nowrap;">Sistem Integrasi Guru Matematika</div>' +
+        '<div style="font-size:min(14vw,9vh);font-weight:800;letter-spacing:-0.03em;line-height:1.05;white-space:nowrap;text-shadow:0 2px 0 #1e3a8a,0 5px 0 #172554,0 12px 22px rgba(0,0,0,.35);">SIGMA R-2</div>' +
+        '<div style="font-size:min(3.9vw,2.6vh);font-weight:600;color:#DBEAFE;margin-top:12px;white-space:nowrap;">Sistem Integrasi Guru Matematika</div>' +
       '</div>';
 
     root.innerHTML = '';
